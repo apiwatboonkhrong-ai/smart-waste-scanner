@@ -101,8 +101,10 @@
     el.className = "message" + (kind ? " " + kind : "");
   }
   function sendToParent(payload) {
+    // ใช้ "*" เพราะ Apps Script HTML Service อาจอยู่บน googleusercontent.com
+    // ฝั่ง Dashboard จะตรวจ event.origin และ event.source อย่างเข้มงวดอีกชั้น
     if (window.opener && !window.opener.closed) {
-      window.opener.postMessage(payload, "https://script.google.com");
+      window.opener.postMessage(payload, "*");
     }
   }
   function wait(ms){ return new Promise(resolve => setTimeout(resolve, ms)); }
@@ -219,7 +221,15 @@
   }
 
   window.addEventListener("message", async event => {
-    if (event.origin !== "https://script.google.com") return;
+    // รับข้อความได้เฉพาะจากหน้าต่าง Dashboard ที่เป็น opener เท่านั้น
+    // Apps Script อาจส่งมาจาก script.google.com หรือ googleusercontent.com
+    if (!window.opener || event.source !== window.opener) return;
+    const trustedAppsScriptOrigin =
+      event.origin === "https://script.google.com" ||
+      event.origin === "https://script.googleusercontent.com" ||
+      /^https:\/\/[^/]+\.googleusercontent\.com$/.test(event.origin);
+    if (!trustedAppsScriptOrigin) return;
+
     const data = event.data || {};
     if (data.type === "SMART_WASTE_STUDENT_VERIFIED" && data.studentId === studentId) {
       if (data.success) {
