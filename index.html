@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101813">
+  <title>Smart Waste Point | Scanner</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+  <style>
+    :root {
+      --bg:#101813; --panel:#19251e; --panel2:#22372a;
+      --border:#304236; --green:#8ce5ae; --button:#267c4b;
+      --muted:#9cafa2; --red:#ff9999; --yellow:#e9c879;
+    }
+    * { box-sizing:border-box; }
+    body {
+      margin:0; min-height:100vh; background:var(--bg); color:#fff;
+      font-family:'Anuphan',sans-serif;
+    }
+    header {
+      padding:19px max(22px,calc((100% - 850px)/2));
+      border-bottom:1px solid #29372e;
+    }
+    .logo { color:var(--green); font-size:18px; font-weight:700; letter-spacing:.3px; }
+    main { width:min(850px,100%); margin:28px auto; padding:0 18px 40px; }
+    h1 { font-size:25px; margin:0 0 7px; }
+    h2 { font-size:17px; margin:0 0 12px; }
+    h3 { font-size:15px; margin:0 0 12px; }
+    .subtitle { color:var(--muted); font-size:13px; margin-bottom:22px; line-height:1.7; }
+    .panel {
+      background:var(--panel); border:1px solid var(--border);
+      border-radius:17px; padding:21px; margin-bottom:16px;
+    }
+    .step {
+      display:flex; align-items:center; gap:10px; margin-bottom:14px;
+      font-size:14px; font-weight:600;
+    }
+    .step-num {
+      width:28px; height:28px; display:grid; place-items:center;
+      border-radius:9px; color:var(--green); background:#254d34;
+    }
+    .message {
+      color:var(--muted); text-align:center; padding:12px 5px;
+      font-size:12px; line-height:1.8; min-height:44px;
+    }
+    .success { color:var(--green)!important; }
+    .error { color:var(--red)!important; }
+    .warning { color:var(--yellow)!important; }
+    .student {
+      background:var(--panel2); border:1px solid #41634b;
+      border-radius:11px; padding:13px; margin:12px 0;
+      font-size:13px; line-height:1.9;
+    }
+    #reader, #aiCamera {
+      width:100%; max-width:500px; margin:14px auto;
+      overflow:hidden; border-radius:12px;
+    }
+    #aiCamera canvas, #aiCamera video {
+      display:block; width:100%!important; height:auto!important;
+      border-radius:12px;
+    }
+    .result {
+      background:var(--panel2); border:1px solid #41634b;
+      border-radius:12px; padding:16px; margin-top:12px;
+    }
+    .result-name { color:var(--green); font-size:22px; font-weight:700; margin:5px 0; }
+    .meter { height:8px; background:#34463a; border-radius:20px; overflow:hidden; margin:7px 0 12px; }
+    .meter > div { height:100%; width:0; background:var(--green); transition:width .2s; }
+    .prediction-row { display:flex; justify-content:space-between; gap:10px; font-size:12px; margin:7px 0; color:#c6d4ca; }
+    button {
+      display:block; width:100%; border:0; border-radius:9px;
+      padding:12px 14px; margin-top:10px; background:var(--button);
+      color:white; font:600 14px 'Anuphan',sans-serif; cursor:pointer;
+    }
+    button.secondary { background:#46564b; }
+    button.outline { background:transparent; border:1px solid var(--border); color:#d4e0d7; }
+    button:disabled { opacity:.45; cursor:not-allowed; }
+    .hidden { display:none!important; }
+    .note { color:#84978a; font-size:11px; text-align:center; line-height:1.8; margin-top:14px; }
+    .status-line { display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:12px; }
+    .status-pill { border-radius:20px; padding:5px 9px; background:#26372c; color:var(--yellow); white-space:nowrap; }
+    .status-pill.online { color:var(--green); }
+    .actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .actions button { margin-top:0; }
+    @media(max-width:520px) {
+      main { margin:20px auto; }
+      .panel { padding:16px; }
+      h1 { font-size:21px; }
+      .actions { grid-template-columns:1fr; }
+    }
+  </style>
+</head>
+
+<body>
+<header><div class="logo">♻ SMART WASTE POINT</div></header>
+
+<main>
+  <h1>ระบบคัดแยกขยะอัจฉริยะ</h1>
+  <div class="subtitle">สแกน QR นักเรียน → จำแนกขยะด้วย AI → ส่งคำสั่งไปยัง Micro:bit → รอเซนเซอร์ยืนยัน</div>
+
+  <section class="panel" id="connectionPanel">
+    <div class="status-line">
+      <strong>การเชื่อมต่อ Micro:bit V2</strong>
+      <span class="status-pill" id="serialBadge">ยังไม่เชื่อมต่อ</span>
+    </div>
+    <div class="message" id="microbitStatus">เชื่อมต่อบอร์ดผ่าน USB ก่อนเริ่มใช้งาน</div>
+    <div class="actions">
+      <button id="connectButton" type="button">เชื่อมต่อ Micro:bit ผ่าน USB</button>
+      <button id="pingButton" class="secondary" type="button" disabled>ทดสอบ PING</button>
+    </div>
+    <button id="disconnectButton" class="outline" type="button" disabled>ยกเลิกการเชื่อมต่อ</button>
+    <div class="note">ใช้ Chrome หรือ Edge บนคอมพิวเตอร์ และเชื่อมต่อ Micro:bit ด้วยสาย USB ที่ส่งข้อมูลได้</div>
+  </section>
+
+  <section class="panel" id="qrPanel">
+    <div class="step"><span class="step-num">1</span> สแกน QR Code นักเรียน</div>
+    <div id="reader"></div>
+    <div class="message" id="qrMessage">กดปุ่มเพื่อเปิดกล้องสแกน QR Code</div>
+    <button id="startQrButton" type="button">เปิดกล้องสแกน QR</button>
+    <button id="stopQrButton" class="secondary" type="button" disabled>ปิดกล้อง</button>
+  </section>
+
+  <section class="panel hidden" id="aiPanel">
+    <div class="step"><span class="step-num">2</span> จำแนกประเภทขยะด้วย AI</div>
+    <div class="student">
+      <div>รหัสนักเรียน: <strong id="studentId">-</strong></div>
+      <div id="studentVerification">รอการยืนยันจากระบบหลัก</div>
+    </div>
+    <div id="aiCamera"></div>
+    <div class="message" id="aiMessage">กำลังเตรียมโมเดล AI</div>
+    <div class="result hidden" id="resultBox">
+      <div class="muted">ผลการจำแนก</div>
+      <div class="result-name" id="wasteResult">-</div>
+      <div id="confidenceText" class="message">-</div>
+      <div class="meter"><div id="confidenceMeter"></div></div>
+      <div id="predictions"></div>
+    </div>
+    <button id="sendWasteButton" type="button" disabled>ส่งประเภทขยะไปยัง Micro:bit</button>
+    <div class="message" id="hardwareMessage">ต้องจำแนกได้อย่างมั่นใจและเชื่อมต่อ Micro:bit ก่อน</div>
+    <button id="resetButton" class="secondary" type="button">เริ่มสแกนนักเรียนคนใหม่</button>
+  </section>
+
+  <section class="panel hidden" id="donePanel">
+    <div class="step"><span class="step-num">✓</span> ผลการทำรายการ</div>
+    <div class="message success" id="doneMessage">ได้รับการยืนยันจาก Micro:bit แล้ว</div>
+    <button id="nextButton" type="button">สแกนนักเรียนคนถัดไป</button>
+  </section>
+
+  <div class="note">Smart Waste Point V2 · AI Waste Classification</div>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  // URL โมเดล Teachable Machine ของโครงการ
+  const MODEL_URL = 'https://teachablemachine.withgoogle.com/models/pkRs7qabu/';
+  const CONFIDENCE_THRESHOLD = 0.85;
+  const REQUIRED_STABLE_FRAMES = 4;
+
+  // Protocol ที่ใช้คุยกับ Micro:bit:
+  // เว็บส่ง CAN หรือ BOTTLE
+  // Micro:bit ต้องตอบ DEPOSITED:CAN หรือ DEPOSITED:BOTTLE
+  // หลัง IR sensor ตรวจพบการทิ้งจริงเท่านั้น
+
+  let qrScanner = null;
+  let qrRunning = false;
+  let model = null;
+  let webcam = null;
+  let aiLoopRunning = false;
+  let aiLoopToken = 0;
+  let studentId = null;
+  let studentVerified = false;
+  let latestPrediction = null;
+  let stableClass = null;
+  let stableFrames = 0;
+  let microbitPort = null;
+  let reader = null;
+  let lineBuffer = '';
+  let pendingWaste = null;
+  let serialReadTask = null;
+  let completed = false;
+
+  const $ = id => document.getElementById(id);
+
+  function setMessage(id, message, type = '') {
+    $(id).textContent = message;
+    $(id).className = 'message ' + type;
+  }
+
+  function setSerialStatus(message, online = false, error = false) {
+    setMessage('microbitStatus', message, error ? 'error' : (online ? 'success' : ''));
+    $('serialBadge').textContent = online ? 'เชื่อมต่อแล้ว' : 'ยังไม่เชื่อมต่อ';
+    $('serialBadge').className = 'status-pill' + (online ? ' online' : '');
+  }
+
+  function normalizeWasteClass(label) {
+    const value = String(label || '').trim().toLowerCase();
+    if (value.includes('กระป๋อง') || value.includes('can')) return 'กระป๋อง';
+    if (value.includes('ขวด') || value.includes('bottle')) return 'ขวดน้ำ';
+    return null;
+  }
+
+  function wasteCommand(wasteType) {
+    return wasteType === 'กระป๋อง' ? 'CAN' : 'BOTTLE';
+  }
+
+  async function startQrScanner() {
+    if (qrRunning) return;
+    if (typeof Html5Qrcode === 'undefined') {
+      setMessage('qrMessage', 'โหลดระบบสแกน QR ไม่สำเร็จ กรุณารีเฟรชหน้าเว็บ', 'error');
+      return;
+    }
+
+    $('startQrButton').disabled = true;
+    setMessage('qrMessage', 'กำลังเปิดกล้อง...', '');
+
+    try {
+      if (!qrScanner) qrScanner = new Html5Qrcode('reader');
+      await qrScanner.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 240, height: 240 }, aspectRatio: 1 },
+        onQrDecoded,
+        () => {}
+      );
+      qrRunning = true;
+      $('stopQrButton').disabled = false;
+      setMessage('qrMessage', 'เปิดกล้องแล้ว กรุณาหัน QR Code เข้าหากล้อง', 'success');
+    } catch (error) {
+      console.error(error);
+      $('startQrButton').disabled = false;
+      setMessage('qrMessage', 'เปิดกล้องไม่ได้: ' + (error.message || error) +
+        ' · ตรวจสอบสิทธิ์กล้องของ Chrome/Edge', 'error');
+    }
+  }
+
+  async function stopQrScanner() {
+    if (!qrScanner || !qrRunning) {
+      $('startQrButton').disabled = false;
+      $('stopQrButton').disabled = true;
+      return;
+    }
+    try {
+      await qrScanner.stop();
+      await qrScanner.clear();
+    } catch (error) {
+      console.warn('QR stop:', error);
+    }
+    qrRunning = false;
+    $('startQrButton').disabled = false;
+    $('stopQrButton').disabled = true;
+  }
+
+  async function onQrDecoded(decodedText) {
+    if (studentId) return;
+
+    // QR ของนักเรียนควรเก็บรหัสนักเรียน 8 หลักเท่านั้น
+    const value = String(decodedText || '').trim();
+    if (!/^\d{8}$/.test(value)) {
+      setMessage('qrMessage', 'QR นี้ไม่ใช่รหัสนักเรียน 8 หลัก กรุณาลองใหม่', 'error');
+      return;
+    }
+
+    studentId = value;
+    await stopQrScanner();
+    $('studentId').textContent = studentId;
+    $('qrPanel').classList.add('hidden');
+    $('aiPanel').classList.remove('hidden');
+    setMessage('qrMessage', 'อ่าน QR สำเร็จ กำลังส่งตรวจสอบ...', 'success');
+    $('studentVerification').textContent = 'กำลังตรวจสอบข้อมูลกับระบบหลัก...';
+
+    if (!window.opener) {
+      $('studentVerification').textContent = 'ไม่พบหน้าระบบหลักที่เปิดหน้าสแกนนี้';
+      setMessage('aiMessage', 'กรุณาเปิดหน้าสแกนจากปุ่มในหน้า Smart Waste Point', 'error');
+      return;
+    }
+
+    window.opener.postMessage({
+      type: 'SMART_WASTE_QR',
+      studentId: studentId
+    }, '*');
+
+    setMessage('aiMessage', 'รอระบบหลักตรวจสอบรหัสนักเรียนก่อนเปิด AI', '');
+  }
+
+  // รับผลยืนยันจากหน้า Google Apps Script และรับคำสั่งจากหน้าหลัก
+  window.addEventListener('message', async event => {
+    if (event.source !== window.opener) return;
+    const data = event.data || {};
+
+    if (data.type === 'SMART_WASTE_STUDENT_VERIFIED') {
+      if (String(data.studentId || '') !== studentId) return;
+
+      if (data.success !== true) {
+        setMessage('aiMessage', 'ระบบหลักไม่สามารถยืนยันนักเรียนได้', 'error');
+        return;
+      }
+
+      studentVerified = true;
+      $('studentVerification').textContent = 'ยืนยันตัวตนนักเรียนแล้ว';
+      $('studentVerification').className = 'success';
+      await startAI();
+    }
+  });
+
+  async function connectMicrobit() {
+    if (!('serial' in navigator)) {
+      setSerialStatus('เบราว์เซอร์นี้ไม่รองรับ Web Serial กรุณาใช้ Chrome หรือ Edge บนคอมพิวเตอร์', false, true);
+      return;
+    }
+    if (microbitPort) return;
+
+    $('connectButton').disabled = true;
+    setSerialStatus('กรุณาเลือกพอร์ต Micro:bit จากหน้าต่างที่เปิดขึ้น...');
+
+    try {
+      microbitPort = await navigator.serial.requestPort();
+      await microbitPort.open({ baudRate: 115200 });
+      $('pingButton').disabled = false;
+      $('disconnectButton').disabled = false;
+      setSerialStatus('เชื่อมต่อ USB สำเร็จ กำลังอ่านข้อมูลจาก Micro:bit', true);
+      serialReadTask = readSerialLoop();
+      updateSendButton();
+    } catch (error) {
+      console.error(error);
+      microbitPort = null;
+      $('connectButton').disabled = false;
+      setSerialStatus('เชื่อมต่อไม่สำเร็จ: ' + (error.message || error), false, true);
+    }
+  }
+
+  async function readSerialLoop() {
+    if (!microbitPort || !microbitPort.readable) return;
+
+    const decoder = new TextDecoder();
+    try {
+      reader = microbitPort.readable.getReader();
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        if (!value) continue;
+
+        lineBuffer += decoder.decode(value, { stream: true });
+        const lines = lineBuffer.split(/\r?\n/);
+        lineBuffer = lines.pop() || '';
+
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (line) handleMicrobitLine(line);
+        }
+      }
+    } catch (error) {
+      if (microbitPort) {
+        console.error(error);
+        setSerialStatus('การอ่านข้อมูล Micro:bit ขัดข้อง: ' + (error.message || error), false, true);
+      }
+    } finally {
+      if (reader) {
+        try { reader.releaseLock(); } catch (_) {}
+        reader = null;
+      }
+    }
+  }
+
+  function handleMicrobitLine(line) {
+    console.log('Micro:bit:', line);
+
+    if (line === 'PONG' || line === 'READY') {
+      setSerialStatus('Micro:bit ตอบกลับ: ' + line, true);
+      return;
+    }
+
+    if (line === 'ACCEPTED') {
+      setSerialStatus('Micro:bit รับคำสั่งแล้ว กำลังรอ IR Sensor ยืนยัน', true);
+      setMessage('hardwareMessage', 'รอเซนเซอร์ตรวจพบการทิ้งขยะจริง...', 'warning');
+      return;
+    }
+
+    if (line.startsWith('ERROR')) {
+      pendingWaste = null;
+      setSerialStatus('Micro:bit แจ้งข้อผิดพลาด: ' + line, false, true);
+      updateSendButton();
+      return;
+    }
+
+    // ต้องเป็นข้อความยืนยันจาก Micro:bit หลังเซนเซอร์ตรวจพบเท่านั้น
+    if (line === 'DEPOSITED:CAN' || line === 'DEPOSITED:BOTTLE') {
+      const confirmedType = line === 'DEPOSITED:CAN' ? 'กระป๋อง' : 'ขวดน้ำ';
+
+      if (!pendingWaste || pendingWaste.wasteType !== confirmedType) {
+        setSerialStatus('ได้รับข้อความยืนยันที่ไม่ตรงกับรายการปัจจุบัน: ' + line, false, true);
+        return;
+      }
+
+      finishConfirmedDeposit();
+    }
+  }
+
+  async function writeSerialLine(line) {
+    if (!microbitPort || !microbitPort.writable) {
+      throw new Error('ยังไม่ได้เชื่อมต่อ Micro:bit');
+    }
+    const writer = microbitPort.writable.getWriter();
+    try {
+      await writer.write(new TextEncoder().encode(line + '\n'));
+    } finally {
+      writer.releaseLock();
+    }
+  }
+
+  async function sendPing() {
+    try {
+      await writeSerialLine('PING');
+      setSerialStatus('ส่ง PING แล้ว กำลังรอ PONG...', true);
+    } catch (error) {
+      setSerialStatus(error.message || String(error), false, true);
+    }
+  }
+
+  async function disconnectMicrobit() {
+    try {
+      if (reader) {
+        try { await reader.cancel(); } catch (_) {}
+      }
+      if (microbitPort) {
+        try { await microbitPort.close(); } catch (_) {}
+      }
+    } finally {
+      reader = null;
+      microbitPort = null;
+      pendingWaste = null;
+      $('connectButton').disabled = false;
+      $('pingButton').disabled = true;
+      $('disconnectButton').disabled = true;
+      setSerialStatus('ยกเลิกการเชื่อมต่อแล้ว');
+      updateSendButton();
+    }
+  }
+
+  async function startAI() {
+    if (!studentVerified) return;
+    setMessage('aiMessage', 'กำลังโหลดโมเดล Teachable Machine...', '');
+
+    try {
+      if (!model) {
+        model = await tmImage.load(MODEL_URL + 'model.json', MODEL_URL + 'metadata.json');
+      }
+
+      webcam = new tmImage.Webcam(420, 315, true);
+      await webcam.setup();
+      await webcam.play();
+
+      $('aiCamera').innerHTML = '';
+      $('aiCamera').appendChild(webcam.canvas);
+
+      aiLoopRunning = true;
+      const token = ++aiLoopToken;
+      setMessage('aiMessage', 'AI พร้อมใช้งาน กรุณาถือขยะให้กล้องเห็นชัดเจน', 'success');
+      window.requestAnimationFrame(() => aiLoop(token));
+    } catch (error) {
+      console.error(error);
+      setMessage('aiMessage', 'เปิดกล้องหรือโหลด AI ไม่สำเร็จ: ' + (error.message || error), 'error');
+    }
+  }
+
+  async function aiLoop(token) {
+    if (!aiLoopRunning || token !== aiLoopToken || !webcam) return;
+
+    try {
+      webcam.update();
+      const predictions = await model.predict(webcam.canvas);
+      predictions.sort((a, b) => b.probability - a.probability);
+
+      const top = predictions[0];
+      const wasteType = normalizeWasteClass(top.className);
+      const confidence = Number(top.probability || 0);
+
+      renderPredictions(predictions);
+
+      if (wasteType && confidence >= CONFIDENCE_THRESHOLD) {
+        if (stableClass === wasteType) stableFrames++;
+        else {
+          stableClass = wasteType;
+          stableFrames = 1;
+        }
+
+        latestPrediction = { wasteType, confidence };
+        $('resultBox').classList.remove('hidden');
+        $('wasteResult').textContent = wasteType;
+        $('confidenceText').textContent = 'ความมั่นใจ ' + (confidence * 100).toFixed(1) + '%';
+        $('confidenceMeter').style.width = (confidence * 100).toFixed(1) + '%';
+
+        if (stableFrames >= REQUIRED_STABLE_FRAMES) {
+          setMessage('aiMessage', 'ตรวจพบ ' + wasteType + ' ต่อเนื่องแล้ว สามารถส่งคำสั่งได้', 'success');
+        } else {
+          setMessage('aiMessage', 'กำลังตรวจสอบความสม่ำเสมอของผล AI...', '');
+        }
+      } else {
+        stableClass = null;
+        stableFrames = 0;
+        latestPrediction = null;
+        $('resultBox').classList.add('hidden');
+        setMessage('aiMessage', 'ยังจำแนกไม่ได้ชัดเจน กรุณาปรับตำแหน่งขยะหรือแสงสว่าง', 'warning');
+      }
+
+      updateSendButton();
+    } catch (error) {
+      console.error('AI prediction error:', error);
+      setMessage('aiMessage', 'เกิดข้อผิดพลาดขณะประมวลผล AI', 'error');
+    }
+
+    if (aiLoopRunning && token === aiLoopToken) {
+      window.requestAnimationFrame(() => aiLoop(token));
+    }
+  }
+
+  function renderPredictions(predictions) {
+    $('predictions').innerHTML = predictions.map(item => {
+      const pct = (Number(item.probability || 0) * 100).toFixed(1);
+      return '<div class="prediction-row"><span>' +
+        escapeText(item.className) + '</span><strong>' + pct + '%</strong></div>';
+    }).join('');
+  }
+
+  function escapeText(value) {
+    return String(value).replace(/[&<>"']/g, char => ({
+      '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#039;'
+    })[char]);
+  }
+
+  function updateSendButton() {
+    $('sendWasteButton').disabled =
+      !studentVerified || !latestPrediction ||
+      stableFrames < REQUIRED_STABLE_FRAMES ||
+      !microbitPort || !!pendingWaste || completed;
+  }
+
+  async function sendWasteToMicrobit() {
+    if (!latestPrediction || stableFrames < REQUIRED_STABLE_FRAMES) return;
+    if (!microbitPort) {
+      setMessage('hardwareMessage', 'กรุณาเชื่อมต่อ Micro:bit ก่อน', 'error');
+      return;
+    }
+
+    const prediction = {
+      wasteType: latestPrediction.wasteType,
+      confidence: latestPrediction.confidence
+    };
+
+    pendingWaste = prediction;
+    updateSendButton();
+    setMessage('hardwareMessage', 'ส่งคำสั่งไปยัง Micro:bit แล้ว รอการยืนยันจาก IR Sensor...', 'warning');
+
+    try {
+      await writeSerialLine(wasteCommand(prediction.wasteType));
+      setSerialStatus('ส่งคำสั่ง ' + wasteCommand(prediction.wasteType) + ' แล้ว รอ Micro:bit ยืนยัน', true);
+    } catch (error) {
+      pendingWaste = null;
+      updateSendButton();
+      setMessage('hardwareMessage', error.message || String(error), 'error');
+    }
+  }
+
+  function finishConfirmedDeposit() {
+    if (!pendingWaste || completed) return;
+
+    const confirmed = pendingWaste;
+    completed = true;
+    pendingWaste = null;
+    aiLoopRunning = false;
+    aiLoopToken++;
+
+    setSerialStatus('Micro:bit ยืนยันการทิ้งขยะแล้ว', true);
+    setMessage('hardwareMessage', 'ยืนยันจาก IR Sensor สำเร็จ กำลังส่งผลไปยังระบบหลัก', 'success');
+
+    // ส่งข้อมูลกลับไปยังหน้าหลัก Apps Script
+    if (window.opener) {
+      window.opener.postMessage({
+        type: 'SMART_WASTE_WASTE_CONFIRMED',
+        studentId: studentId,
+        wasteType: confirmed.wasteType,
+        confidence: confirmed.confidence,
+        hardwareConfirmed: true
+      }, '*');
+    }
+
+    $('aiPanel').classList.add('hidden');
+    $('donePanel').classList.remove('hidden');
+    $('doneMessage').textContent =
+      'ยืนยันการทิ้ง ' + confirmed.wasteType +
+      ' สำเร็จ · ความมั่นใจ AI ' + (confirmed.confidence * 100).toFixed(1) +
+      '% · ส่งผลไปยังระบบหลักแล้ว';
+  }
+
+  async function resetFlow() {
+    aiLoopRunning = false;
+    aiLoopToken++;
+    completed = false;
+    pendingWaste = null;
+    latestPrediction = null;
+    stableClass = null;
+    stableFrames = 0;
+    studentId = null;
+    studentVerified = false;
+
+    if (webcam) {
+      try { webcam.stop(); } catch (_) {}
+      webcam = null;
+    }
+
+    $('aiCamera').innerHTML = '';
+    $('donePanel').classList.add('hidden');
+    $('aiPanel').classList.add('hidden');
+    $('qrPanel').classList.remove('hidden');
+    $('resultBox').classList.add('hidden');
+    $('startQrButton').disabled = false;
+    $('stopQrButton').disabled = true;
+    $('studentId').textContent = '-';
+    $('studentVerification').textContent = 'รอการยืนยันจากระบบหลัก';
+    setMessage('qrMessage', 'กดปุ่มเพื่อเปิดกล้องสแกน QR Code');
+    setMessage('aiMessage', 'กำลังเตรียมระบบ AI');
+    setMessage('hardwareMessage', 'ต้องจำแนกได้อย่างมั่นใจและเชื่อมต่อ Micro:bit ก่อน');
+    updateSendButton();
+  }
+
+  $('connectButton').addEventListener('click', connectMicrobit);
+  $('pingButton').addEventListener('click', sendPing);
+  $('disconnectButton').addEventListener('click', disconnectMicrobit);
+  $('startQrButton').addEventListener('click', startQrScanner);
+  $('stopQrButton').addEventListener('click', stopQrScanner);
+  $('sendWasteButton').addEventListener('click', sendWasteToMicrobit);
+  $('resetButton').addEventListener('click', resetFlow);
+  $('nextButton').addEventListener('click', resetFlow);
+
+  window.addEventListener('beforeunload', () => {
+    try { if (webcam) webcam.stop(); } catch (_) {}
+    try { if (qrScanner && qrRunning) qrScanner.stop(); } catch (_) {}
+  });
+
+  if (!window.opener) {
+    setMessage('qrMessage', 'หมายเหตุ: ควรเปิดหน้านี้จากปุ่มสแกนในหน้า Dashboard เพื่อส่งผลกลับได้', 'warning');
+  }
+})();
+</script>
+</body>
+</html>
