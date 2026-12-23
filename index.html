@@ -1,721 +1,358 @@
 
 <!DOCTYPE html>
 <html lang="th">
-
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Waste Point | QR Scanner</title>
 
-<meta charset="UTF-8">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
-<meta name="viewport"
-content="width=device-width, initial-scale=1">
+  <script src="https://unpkg.com/html5-qrcode"></script>
 
-<title>Smart Waste Point</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
-<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap"
-rel="stylesheet">
+    body {
+      font-family: 'Anuphan', sans-serif;
+      background: #07110d;
+      color: #e8f1eb;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 35px 16px;
+    }
 
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    .container {
+      width: 100%;
+      max-width: 520px;
+    }
 
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+    .header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
 
-<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.5/dist/teachablemachine-image.min.js"></script>
+    .logo {
+      width: 58px;
+      height: 58px;
+      border-radius: 18px;
+      background: #153d2b;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 15px;
+      font-size: 25px;
+    }
 
-<style>
+    .header h1 {
+      font-size: 23px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
 
-* {
-  box-sizing: border-box;
-}
+    .header p {
+      color: #8da497;
+      font-size: 13px;
+      margin-top: 6px;
+    }
 
-body {
-  margin: 0;
-  background: #101813;
-  color: white;
-  font-family: Anuphan, sans-serif;
-}
+    .card {
+      background: #101d16;
+      border: 1px solid #20382a;
+      border-radius: 20px;
+      padding: 20px;
+    }
 
-header {
-  padding: 22px 7%;
-  border-bottom: 1px solid #304236;
-  color: #8ce5ae;
-  font-size: 20px;
-  font-weight: 700;
-}
+    .section-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
 
-main {
-  max-width: 700px;
-  margin: 30px auto;
-  padding: 20px;
-}
+    #reader {
+      width: 100%;
+      overflow: hidden;
+      border-radius: 14px;
+      background: #09120d;
+      border: 1px solid #294332;
+    }
 
-h1 {
-  font-size: 28px;
-}
+    #reader video {
+      border-radius: 12px;
+    }
 
-.subtitle {
-  color: #9cafa2;
-  margin-bottom: 22px;
-}
+    #reader__dashboard_section_csr button {
+      background: #1d5838 !important;
+      color: white !important;
+      border: none !important;
+      border-radius: 8px !important;
+      padding: 9px 14px !important;
+      font-family: 'Anuphan', sans-serif !important;
+      margin: 5px !important;
+      cursor: pointer;
+    }
 
-.panel {
-  background: #19251e;
-  border: 1px solid #304236;
-  border-radius: 18px;
-  padding: 22px;
-  margin-bottom: 20px;
-}
+    #reader__dashboard_section_csr select {
+      background: #14251b;
+      color: white;
+      border: 1px solid #35523e;
+      border-radius: 7px;
+      padding: 8px;
+      font-family: 'Anuphan', sans-serif;
+    }
 
-button {
-  width: 100%;
-  padding: 15px;
-  margin-top: 12px;
-  border: none;
-  border-radius: 10px;
-  background: #267c4b;
-  color: white;
-  font-family: inherit;
-  font-size: 16px;
-  cursor: pointer;
-}
+    .status {
+      margin-top: 15px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #17271e;
+      color: #a8c5b1;
+      font-size: 13px;
+      text-align: center;
+    }
 
-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
+    .result {
+      display: none;
+      margin-top: 18px;
+      padding: 17px;
+      border-radius: 14px;
+      border: 1px solid #315d40;
+      background: #12271a;
+    }
 
-.secondary {
-  background: #46564b;
-}
+    .result h3 {
+      color: #78d99a;
+      font-size: 15px;
+      margin-bottom: 10px;
+    }
 
-.student-button {
-  background: #17698a;
-}
+    .student-id {
+      font-size: 23px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      margin-bottom: 5px;
+    }
 
-.message {
-  text-align: center;
-  color: #9cafa2;
-  padding: 15px 0;
-  line-height: 1.7;
-  overflow-wrap: anywhere;
-}
+    .student-detail {
+      color: #a9c0b0;
+      font-size: 13px;
+    }
 
-.success {
-  color: #8ce5ae;
-}
+    .button {
+      width: 100%;
+      margin-top: 16px;
+      border: none;
+      border-radius: 11px;
+      padding: 13px;
+      font-family: 'Anuphan', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      background: #267447;
+      color: white;
+      transition: 0.2s;
+    }
 
-.error {
-  color: #ff9999;
-}
+    .button:hover {
+      background: #318b56;
+    }
 
-.student {
-  background: #22372a;
-  padding: 18px;
-  border-radius: 12px;
-  line-height: 1.9;
-}
+    .button.secondary {
+      background: #1b2c22;
+      border: 1px solid #35523e;
+      color: #d8e8dd;
+    }
 
-.point-card {
-  background: #267c4b;
-  border-radius: 14px;
-  padding: 20px;
-  margin-top: 15px;
-  text-align: center;
-}
+    .button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
 
-.points {
-  font-size: 55px;
-  font-weight: 700;
-}
+    .footer {
+      text-align: center;
+      color: #63786a;
+      font-size: 11px;
+      margin-top: 22px;
+    }
 
-#reader,
-#aiCamera {
-  width: 100%;
-  max-width: 480px;
-  margin: 20px auto;
-  overflow: hidden;
-  border-radius: 12px;
-}
+    @media (max-width: 480px) {
+      body {
+        padding: 22px 12px;
+      }
 
-#aiCamera canvas {
-  width: 100%;
-  height: auto;
-}
-
-.result {
-  background: #22372a;
-  border-radius: 12px;
-  padding: 18px;
-  text-align: center;
-}
-
-.result h2 {
-  color: #8ce5ae;
-}
-
-.hidden {
-  display: none;
-}
-
-.note {
-  text-align: center;
-  color: #84978a;
-  font-size: 13px;
-  margin-top: 20px;
-}
-
-</style>
-
+      .card {
+        padding: 14px;
+      }
+    }
+  </style>
 </head>
 
 <body>
+  <main class="container">
 
-<header>
-  ♻ SMART WASTE POINT
-</header>
+    <header class="header">
+      <div class="logo">♻</div>
+      <h1>Smart Waste Point</h1>
+      <p>ระบบสแกน QR Code นักเรียน</p>
+    </header>
 
-<main>
+    <section class="card">
+      <div class="section-title">สแกน QR Code ประจำตัวนักเรียน</div>
 
-<h1>ระบบคัดแยกขยะอัจฉริยะ</h1>
+      <div id="reader"></div>
 
-<div class="subtitle">
-  AI Waste Sorting & Reward System
-</div>
+      <div class="status" id="status">
+        กำลังเตรียมระบบกล้อง...
+      </div>
 
+      <div class="result" id="result">
+        <h3>✓ อ่าน QR Code สำเร็จ</h3>
+        <div class="student-id" id="studentId">-</div>
+        <div class="student-detail">
+          ระบบกำลังส่งข้อมูลกลับไปยัง Dashboard
+        </div>
 
-<!-- หน้าตรวจสอบแต้ม -->
+        <button class="button" onclick="sendAgain()">
+          ส่งข้อมูลอีกครั้ง
+        </button>
 
-<section class="panel">
+        <button class="button secondary" onclick="scanAgain()">
+          สแกนนักเรียนคนถัดไป
+        </button>
+      </div>
+    </section>
 
-  <h3>👤 ระบบสมาชิกนักเรียน</h3>
-
-  <button
-    class="student-button"
-    onclick="openStudentDashboard()"
-  >
-
-    ตรวจสอบแต้มสะสมของฉัน
-
-  </button>
-
-</section>
-
-
-<!-- micro:bit -->
-
-<section class="panel">
-
-  <h3>การเชื่อมต่อ micro:bit</h3>
-
-  <div id="microbitStatus" class="message">
-
-    ยังไม่ได้เชื่อมต่อ micro:bit
-
-  </div>
-
-  <button
-    id="connectButton"
-    onclick="connectMicrobit()"
-  >
-
-    เชื่อมต่อ micro:bit ผ่าน USB
-
-  </button>
-
-  <button
-    id="pingButton"
-    class="secondary"
-    onclick="sendMicrobitCommand('PING')"
-    disabled
-  >
-
-    ทดสอบส่งคำสั่ง PING
-
-  </button>
-
-  <button
-    id="disconnectButton"
-    class="secondary"
-    onclick="disconnectMicrobit()"
-    disabled
-  >
-
-    ยกเลิกการเชื่อมต่อ
-
-  </button>
-
-</section>
-
-
-<!-- ระบบ QR Code -->
-
-<section id="qrSection" class="panel">
-
-  <h3>ขั้นตอนที่ 1 : สแกนบัตรนักเรียน</h3>
-
-  <div id="reader"></div>
-
-  <div id="qrMessage" class="message">
-
-    กรุณาสแกน QR Code บนบัตรนักเรียน
-
-  </div>
-
-  <button
-    id="startScannerButton"
-    onclick="startScanner()"
-  >
-
-    เปิดกล้องสแกน QR
-
-  </button>
-
-  <button
-    id="stopScannerButton"
-    class="secondary"
-    onclick="stopScanner()"
-    disabled
-  >
-
-    ปิดกล้อง
-
-  </button>
-
-</section>
-
-
-<!-- ข้อมูลนักเรียน -->
-
-<section id="studentSection" class="panel hidden">
-
-  <h3>ข้อมูลสมาชิก</h3>
-
-  <div class="student">
-
-    <div>
-      รหัสนักเรียน:
-      <strong id="studentId">-</strong>
+    <div class="footer">
+      SMART WASTE POINT V2 · WAT PHAIDAM SCHOOL
     </div>
 
-    <div>
-      ชื่อ:
-      <strong id="studentName">-</strong>
-    </div>
-
-    <div>
-      ชั้นเรียน:
-      <strong id="studentClass">-</strong>
-    </div>
-
-  </div>
-
-  <div class="point-card">
-
-    คะแนนสะสมปัจจุบัน
-
-    <div id="studentPoints" class="points">
-      0
-    </div>
-
-    แต้ม
-
-  </div>
-
-</section>
-
-
-<!-- ระบบ AI -->
-
-<section id="aiSection" class="panel hidden">
-
-  <h3>
-    ขั้นตอนที่ 2 : ตรวจสอบขยะด้วย AI
-  </h3>
-
-  <div id="aiCamera"></div>
-
-  <div id="aiMessage" class="message">
-
-    กรุณาเปิดกล้อง AI
-
-  </div>
-
-  <div id="resultBox" class="result hidden">
-
-    ประเภทขยะที่ตรวจพบ
-
-    <h2 id="wasteResult">-</h2>
-
-    <div id="confidence">-</div>
-
-    <div
-      id="allPredictions"
-      style="margin-top:15px;text-align:left"
-    ></div>
-
-  </div>
-
-  <button
-    id="startAIButton"
-    onclick="startAI()"
-  >
-
-    เปิดกล้อง AI
-
-  </button>
-
-  <button
-    class="secondary"
-    onclick="stopAI()"
-  >
-
-    ปิดกล้อง AI
-
-  </button>
-
-  <button
-    class="secondary"
-    onclick="refreshStudentPoints()"
-  >
-
-    ตรวจสอบคะแนนล่าสุด
-
-  </button>
-
-  <button
-    class="secondary"
-    onclick="backToQR()"
-  >
-
-    สแกนบัตรนักเรียนคนถัดไป
-
-  </button>
-
-</section>
-
-
-<div class="note">
-
-  Smart Waste Point | AI Waste Classification
-
-</div>
-
-</main>
-
-<script>
-
-// ==================================================
-// 1. URL โมเดล AI และ Google Apps Script
-// ==================================================
-
-const MODEL_URL =
-
-  "https://teachablemachine.withgoogle.com/models/pkRs7qabu/";
-
-const GAS_API_URL =
-
-  "https://script.google.com/macros/s/AKfycbwPWs59mHOEjNx77552lXjSJdxFK2sInz0_bnGVNlTcsWhlFsEv7iBRTC0sbfKZIuJR/exec";
-
-const CONFIDENCE_THRESHOLD = 0.85;
-
-
-// ==================================================
-// 2. ตัวแปรระบบ
-// ==================================================
-
-let scanner = null;
-
-let scanning = false;
-
-let processingQR = false;
-
-let currentStudent = null;
-
-let model = null;
-
-let webcam = null;
-
-let aiRunning = false;
-
-let aiStarting = false;
-
-let aiVersion = 0;
-
-let animationId = null;
-
-let microbitPort = null;
-
-let microbitReader = null;
-
-let microbitReadTask = null;
-
-let microbitBuffer = "";
-
-let disconnecting = false;
-
-const $ = id => document.getElementById(id);
-
-
-// ==================================================
-// 3. หน้าตรวจสอบแต้มของนักเรียน
-// ==================================================
-
-function openStudentDashboard() {
-
-  window.open(
-
-    GAS_API_URL + "?page=student",
-
-    "_blank",
-
-    "noopener,noreferrer"
-
-  );
-
-}
-
-
-// ==================================================
-// 4. แสดงสถานะ
-// ==================================================
-
-function showMessage(id, message, type = "") {
-
-  $(id).textContent = message;
-
-  $(id).className = "message " + type;
-
-}
-
-
-// ==================================================
-// 5. เชื่อม Google Apps Script ผ่าน JSONP
-// ==================================================
-
-function callAPI(action, params = {}) {
-
-  return new Promise((resolve, reject) => {
-
-    const callbackName =
-
-      "swpCallback_" +
-
-      crypto.randomUUID().replace(/-/g, "");
-
-    const script = document.createElement("script");
-
-    const query = new URLSearchParams({
-
-      action,
-
-      callback: callbackName,
-
-      ...params
-
-    });
-
-    let timeoutId;
-
-    function cleanup() {
-
-      clearTimeout(timeoutId);
-
-      script.remove();
-
-      delete window[callbackName];
-
+  </main>
+
+  <script>
+    const statusBox = document.getElementById('status');
+    const resultBox = document.getElementById('result');
+    const studentIdBox = document.getElementById('studentId');
+
+    let scanner = null;
+    let currentStudentId = '';
+    let isProcessing = false;
+
+    function setStatus(message) {
+      statusBox.textContent = message;
     }
 
-    window[callbackName] = function(data) {
+    function sendToDashboard(studentId) {
+      if (!window.opener || window.opener.closed) {
+        setStatus('ไม่พบหน้า Dashboard ที่เปิดหน้านี้');
+        return;
+      }
 
-      cleanup();
+      window.opener.postMessage({
+        type: 'SMART_WASTE_QR',
+        studentId: studentId
+      }, '*');
 
-      resolve(data);
+      setStatus('ส่งรหัสนักเรียนกลับไปยัง Dashboard แล้ว');
+    }
 
-    };
+    function onScanSuccess(decodedText) {
+      if (isProcessing) return;
 
-    script.onerror = function() {
+      const studentId = String(decodedText).trim();
 
-      cleanup();
+      // ตรวจสอบว่ารหัสนักเรียนเป็นตัวเลข 8 หลัก
+      if (!/^\d{8}$/.test(studentId)) {
+        setStatus('QR Code นี้ไม่ใช่รหัสนักเรียน 8 หลัก');
+        return;
+      }
 
-      reject(
+      isProcessing = true;
+      currentStudentId = studentId;
 
-        new Error("เชื่อมต่อฐานข้อมูลไม่สำเร็จ")
+      studentIdBox.textContent = studentId;
+      resultBox.style.display = 'block';
 
-      );
+      sendToDashboard(studentId);
 
-    };
+      if (scanner) {
+        scanner.pause(true);
+      }
+    }
 
-    timeoutId = setTimeout(function() {
+    function sendAgain() {
+      if (!currentStudentId) return;
+      sendToDashboard(currentStudentId);
+    }
 
-      cleanup();
+    async function scanAgain() {
+      currentStudentId = '';
+      isProcessing = false;
+      resultBox.style.display = 'none';
 
-      reject(
+      try {
+        if (scanner) {
+          scanner.resume();
+          setStatus('พร้อมสแกน QR Code');
+        }
+      } catch (error) {
+        setStatus('ไม่สามารถเริ่มกล้องใหม่ได้ กรุณารีเฟรชหน้าเว็บ');
+      }
+    }
 
-        new Error("ฐานข้อมูลตอบกลับช้าเกินไป")
+    async function startScanner() {
+      try {
+        scanner = new Html5Qrcode('reader');
 
-      );
+        const cameras = await Html5Qrcode.getCameras();
 
-    }, 15000);
-
-    script.src =
-
-      GAS_API_URL + "?" + query.toString();
-
-    document.body.appendChild(script);
-
-  });
-
-}
-
-
-// ==================================================
-// 6. เปิดกล้อง QR
-// ==================================================
-
-async function startScanner() {
-
-  if (scanning || processingQR) return;
-
-  $("startScannerButton").disabled = true;
-
-  try {
-
-    scanner = new Html5Qrcode("reader");
-
-    processingQR = false;
-
-    await scanner.start(
-
-      { facingMode: "environment" },
-
-      {
-
-        fps: 10,
-
-        qrbox: {
-
-          width: 220,
-
-          height: 220
-
+        if (!cameras || cameras.length === 0) {
+          setStatus('ไม่พบกล้องในอุปกรณ์นี้');
+          return;
         }
 
-      },
+        const selectedCamera = cameras.find(camera =>
+          /back|rear|environment/i.test(camera.label)
+        ) || cameras[0];
 
-      async decodedText => {
+        await scanner.start(
+          selectedCamera.id,
+          {
+            fps: 10,
+            qrbox: function(viewWidth, viewHeight) {
+              const size = Math.min(
+                250,
+                Math.floor(viewWidth * 0.75),
+                Math.floor(viewHeight * 0.75)
+              );
 
-        if (processingQR) return;
+              return { width: size, height: size };
+            },
+            aspectRatio: 1
+          },
+          onScanSuccess,
+          function() {}
+        );
 
-        processingQR = true;
+        setStatus('กล้องพร้อมใช้งาน กรุณานำ QR Code มาให้อยู่ในกรอบ');
 
-        await onScanSuccess(decodedText);
+      } catch (error) {
+        console.error(error);
 
-      },
-
-      () => {}
-
-    );
-
-    scanning = true;
-
-    $("stopScannerButton").disabled = false;
-
-    showMessage(
-
-      "qrMessage",
-
-      "กรุณานำ QR Code มาไว้หน้ากล้อง"
-
-    );
-
-  } catch (error) {
-
-    $("startScannerButton").disabled = false;
-
-    showMessage(
-
-      "qrMessage",
-
-      "เปิดกล้องไม่สำเร็จ: " + error.message,
-
-      "error"
-
-    );
-
-  }
-
-}
-
-
-// ==================================================
-// 7. เมื่อสแกน QR สำเร็จ
-// ==================================================
-
-async function onScanSuccess(decodedText) {
-
-  try {
-
-    await stopScanner();
-
-    showMessage(
-
-      "qrMessage",
-
-      "กำลังตรวจสอบข้อมูลนักเรียน..."
-
-    );
-
-    let studentId = String(decodedText).trim();
-
-    if (studentId.startsWith("SWP:")) {
-
-      studentId = studentId.substring(4);
-
+        if (error.name === 'NotAllowedError') {
+          setStatus('ไม่ได้รับอนุญาตให้ใช้กล้อง กรุณาอนุญาต Camera ในเบราว์เซอร์');
+        } else {
+          setStatus('เปิดกล้องไม่สำเร็จ: ' + error);
+        }
+      }
     }
 
-    if (!/^\d{8}$/.test(studentId)) {
-
-      throw new Error(
-
-        "QR Code ต้องเป็นรหัสนักเรียน 8 หลัก"
-
-      );
-
-    }
-
-    const result = await callAPI(
-
-      "getStudentByQr",
-
-      { qr: studentId }
-
-    );
-
-    if (!result.success) {
-
-      throw new Error(result.message);
-
-    }
-
-    currentStudent = result.student;
-
-    displayStudent(currentStudent);
-
-    $("qrSection").classList.add("hidden");
-
-    $("studentSection").classList.remove("hidden");
-
-    $("aiSection").classList.remove("hidden");
-
-  } catch (error) {
-
-    showMessage(
-
-      "qrMessage",
-
-      error.message,
-
-      "error"
-
-    );
-
-  }
+    startScanner();
+  </script>
+</body>
+</html>
