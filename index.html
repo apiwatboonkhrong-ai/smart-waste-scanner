@@ -1,0 +1,557 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Waste Point | AI Waste Sorting</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- QR Scanner -->
+  <script src="https://unpkg.com/html5-qrcode"></script>
+
+  <!-- Teachable Machine -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #101813;
+      color: white;
+      font-family: 'Anuphan', sans-serif;
+    }
+
+    header {
+      padding: 22px 7%;
+      border-bottom: 1px solid #29372e;
+    }
+
+    .logo {
+      color: #8ce5ae;
+      font-size: 19px;
+      font-weight: 700;
+    }
+
+    main {
+      max-width: 700px;
+      margin: 35px auto;
+      padding: 20px;
+    }
+
+    h1 { font-size: 28px; }
+
+    .subtitle {
+      color: #9cafa2;
+      margin-bottom: 25px;
+    }
+
+    .panel {
+      background: #19251e;
+      border: 1px solid #304236;
+      border-radius: 18px;
+      padding: 24px;
+    }
+
+    #reader, #aiCamera {
+      width: 100%;
+      max-width: 480px;
+      margin: 20px auto;
+      overflow: hidden;
+      border-radius: 12px;
+    }
+
+    #aiCamera canvas {
+      width: 100%;
+      height: auto;
+      border-radius: 12px;
+    }
+
+    .message {
+      text-align: center;
+      color: #9cafa2;
+      padding: 15px 5px;
+      line-height: 1.8;
+    }
+
+    .success { color: #8ce5ae; }
+    .error { color: #ff9999; }
+
+    .student {
+      background: #22372a;
+      border-radius: 10px;
+      padding: 15px;
+      margin: 15px 0;
+      line-height: 1.8;
+    }
+
+    .result {
+      background: #22372a;
+      border: 1px solid #41634b;
+      border-radius: 12px;
+      padding: 18px;
+      text-align: center;
+      margin-top: 15px;
+    }
+
+    .result h2 {
+      color: #8ce5ae;
+      margin: 8px 0;
+    }
+
+    button {
+      display: block;
+      width: 100%;
+      background: #267c4b;
+      color: white;
+      border: 0;
+      border-radius: 9px;
+      padding: 14px;
+      font-family: inherit;
+      font-size: 16px;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+
+    button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    .secondary { background: #46564b; }
+
+    .hidden { display: none; }
+
+    .note {
+      color: #84978a;
+      font-size: 13px;
+      text-align: center;
+      margin-top: 18px;
+      line-height: 1.7;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">♻ SMART WASTE POINT</div>
+</header>
+
+<main>
+  <h1>ระบบคัดแยกขยะอัจฉริยะ</h1>
+  <div class="subtitle">
+    กรุณาสแกนบัตรนักเรียนก่อนนำขยะมาคัดแยก
+  </div>
+
+  <section class="panel">
+
+    <!-- QR SECTION -->
+    <section id="qrSection">
+      <h3>ขั้นตอนที่ 1 : สแกนบัตรนักเรียน</h3>
+
+      <div id="reader"></div>
+
+      <div class="message" id="qrMessage">
+        กดปุ่มเพื่อเปิดกล้องสแกน QR Code
+      </div>
+
+      <button id="startButton" onclick="startScanner()">
+        เปิดกล้องสแกน QR
+      </button>
+
+      <button id="stopButton"
+              class="secondary"
+              onclick="stopScanner()"
+              disabled>
+        ปิดกล้อง
+      </button>
+    </section>
+
+    <!-- AI SECTION -->
+    <section id="aiSection" class="hidden">
+
+      <h3>ขั้นตอนที่ 2 : ตรวจจับประเภทขยะด้วย AI</h3>
+
+      <div class="student">
+        <div>รหัสนักเรียน: <strong id="studentId">-</strong></div>
+        <div id="studentStatus">สแกน QR สำเร็จ</div>
+      </div>
+
+      <div id="aiCamera"></div>
+
+      <div class="message" id="aiMessage">
+        กำลังเตรียมระบบ AI
+      </div>
+
+      <div class="result hidden" id="resultBox">
+        <div>ผลการจำแนกขยะ</div>
+        <h2 id="wasteResult">-</h2>
+        <div id="confidence">-</div>
+      </div>
+
+      <button class="secondary" onclick="backToQR()">
+        กลับไปสแกน QR ใหม่
+      </button>
+
+    </section>
+
+    <div class="note">
+      Smart Waste Point | AI Waste Classification
+    </div>
+
+  </section>
+</main>
+
+<script>
+  // ====================================
+  // 1. ตั้งค่า URL โมเดล Teachable Machine
+  // ====================================
+
+  // เปลี่ยน URL นี้เป็น URL โมเดลของเรา
+  const MODEL_URL =
+    "ใส่_URL_โมเดล_Teachable_Machine_ตรงนี้/";
+
+  const CONFIDENCE_THRESHOLD = 0.85;
+
+  // ====================================
+  // 2. ตัวแปรระบบ
+  // ====================================
+
+  let scanner = null;
+  let scanning = false;
+  let completed = false;
+
+  let studentId = null;
+
+  let model = null;
+  let webcam = null;
+  let aiRunning = false;
+  let animationId = null;
+
+  const qrSection = document.getElementById("qrSection");
+  const aiSection = document.getElementById("aiSection");
+
+  const qrMessage = document.getElementById("qrMessage");
+  const aiMessage = document.getElementById("aiMessage");
+
+  const startButton = document.getElementById("startButton");
+  const stopButton = document.getElementById("stopButton");
+
+  // ====================================
+  // 3. แสดงข้อความ
+  // ====================================
+
+  function showQRMessage(text, type = "") {
+    qrMessage.textContent = text;
+    qrMessage.className = "message " + type;
+  }
+
+  function showAIMessage(text, type = "") {
+    aiMessage.textContent = text;
+    aiMessage.className = "message " + type;
+  }
+
+  // ====================================
+  // 4. เปิด QR Scanner
+  // ====================================
+
+  async function startScanner() {
+
+    if (scanning) return;
+
+    if (typeof Html5Qrcode === "undefined") {
+      showQRMessage("โหลดระบบ QR Scanner ไม่สำเร็จ", "error");
+      return;
+    }
+
+    completed = false;
+    startButton.disabled = true;
+
+    showQRMessage("กำลังเปิดกล้อง...");
+
+    try {
+
+      if (!scanner) {
+        scanner = new Html5Qrcode("reader");
+      }
+
+      await scanner.start(
+        { facingMode: "environment" },
+        {
+          fps: 10,
+          qrbox: { width: 250, height: 250 }
+        },
+        onScanSuccess,
+        () => {}
+      );
+
+      scanning = true;
+      stopButton.disabled = false;
+
+      showQRMessage(
+        "กล้องพร้อมใช้งาน กรุณาแสดง QR Code",
+        "success"
+      );
+
+    } catch (error) {
+
+      console.error(error);
+
+      showQRMessage(
+        "เปิดกล้องไม่สำเร็จ: " + error,
+        "error"
+      );
+
+      startButton.disabled = false;
+    }
+  }
+
+  // ====================================
+  // 5. เมื่อสแกน QR สำเร็จ
+  // ====================================
+
+  async function onScanSuccess(decodedText) {
+
+    if (completed) return;
+
+    const id = decodedText.trim();
+
+    if (!/^\d{8}$/.test(id)) {
+      showQRMessage(
+        "QR Code ไม่ใช่รหัสนักเรียน 8 หลัก",
+        "error"
+      );
+      return;
+    }
+
+    completed = true;
+    studentId = id;
+
+    showQRMessage(
+      "สแกนสำเร็จ กำลังเปลี่ยนไปยังระบบ AI...",
+      "success"
+    );
+
+    // หยุดกล้อง QR ก่อนเปิดกล้อง AI
+    await stopScanner();
+
+    document.getElementById("studentId").textContent =
+      studentId;
+
+    // สลับหน้าในเว็บไซต์เดียวกัน
+    qrSection.classList.add("hidden");
+    aiSection.classList.remove("hidden");
+
+    // เริ่มระบบ AI
+    await startAI();
+  }
+
+  // ====================================
+  // 6. ปิด QR Scanner
+  // ====================================
+
+  async function stopScanner() {
+
+    if (scanner && scanning) {
+
+      try {
+        await scanner.stop();
+        await scanner.clear();
+      } catch (error) {
+        console.error(error);
+      }
+
+      scanning = false;
+    }
+
+    startButton.disabled = false;
+    stopButton.disabled = true;
+  }
+
+  // ====================================
+  // 7. เปิดระบบ AI
+  // ====================================
+
+  async function startAI() {
+
+    try {
+
+      showAIMessage("กำลังโหลดโมเดล AI...");
+
+      if (
+        MODEL_URL.includes("ใส่_URL") ||
+        !MODEL_URL.startsWith("https://")
+      ) {
+        throw new Error("กรุณาใส่ URL โมเดล AI ก่อน");
+      }
+
+      const modelURL = MODEL_URL + "model.json";
+      const metadataURL = MODEL_URL + "metadata.json";
+
+      if (!model) {
+        model = await tmImage.load(
+          modelURL,
+          metadataURL
+        );
+      }
+
+      showAIMessage("กำลังเปิดกล้อง AI...");
+
+      webcam = new tmImage.Webcam(320, 320, true);
+
+      await webcam.setup();
+      await webcam.play();
+
+      const cameraArea = document.getElementById("aiCamera");
+      cameraArea.innerHTML = "";
+      cameraArea.appendChild(webcam.canvas);
+
+      aiRunning = true;
+
+      showAIMessage(
+        "AI พร้อมใช้งาน กรุณานำขยะมาแสดงหน้ากล้อง",
+        "success"
+      );
+
+      predictLoop();
+
+    } catch (error) {
+
+      console.error(error);
+
+      showAIMessage(
+        "เริ่มระบบ AI ไม่สำเร็จ: " + error.message,
+        "error"
+      );
+    }
+  }
+
+  // ====================================
+  // 8. วิเคราะห์ภาพด้วย AI
+  // ====================================
+
+  async function predictLoop() {
+
+    if (!aiRunning) return;
+
+    webcam.update();
+
+    const predictions = await model.predict(webcam.canvas);
+
+    if (!aiRunning) return;
+
+    predictions.sort(
+      (a, b) => b.probability - a.probability
+    );
+
+    const best = predictions[0];
+
+    const confidence = best.probability;
+
+    const className = best.className.trim().toLowerCase();
+
+    const resultBox = document.getElementById("resultBox");
+    const wasteResult = document.getElementById("wasteResult");
+    const confidenceText = document.getElementById("confidence");
+
+    resultBox.classList.remove("hidden");
+
+    if (confidence < CONFIDENCE_THRESHOLD) {
+
+      wasteResult.textContent = "ไม่มั่นใจในผลลัพธ์";
+      confidenceText.textContent =
+        "ความมั่นใจ " + (confidence * 100).toFixed(1) + "%";
+
+      showAIMessage(
+        "กรุณาปรับตำแหน่งขยะและลองอีกครั้ง",
+        "error"
+      );
+
+    } else {
+
+      let result = "OTHER";
+
+      if (className.includes("bottle")) {
+        result = "PLASTIC BOTTLE";
+      } else if (className.includes("can")) {
+        result = "CAN";
+      } else if (
+        className.includes("other") ||
+        className.includes("unknown")
+      ) {
+        result = "OTHER";
+      }
+
+      wasteResult.textContent = result;
+
+      confidenceText.textContent =
+        "ความมั่นใจ " + (confidence * 100).toFixed(1) + "%";
+
+      showAIMessage(
+        "จำแนกประเภทขยะสำเร็จ",
+        "success"
+      );
+
+      // เตรียมผลลัพธ์สำหรับเชื่อมต่อ micro:bit
+      window.currentWasteType = result;
+    }
+
+    animationId = requestAnimationFrame(predictLoop);
+  }
+
+  // ====================================
+  // 9. ปิด AI และกลับไปสแกน QR
+  // ====================================
+
+  async function stopAI() {
+
+    aiRunning = false;
+
+    if (animationId) {
+      cancelAnimationFrame(animationId);
+      animationId = null;
+    }
+
+    if (webcam) {
+      try {
+        webcam.stop();
+      } catch (error) {
+        console.error(error);
+      }
+
+      webcam = null;
+    }
+
+    document.getElementById("aiCamera").innerHTML = "";
+  }
+
+  async function backToQR() {
+
+    await stopAI();
+
+    model = null;
+    studentId = null;
+    completed = false;
+
+    document.getElementById("resultBox")
+      .classList.add("hidden");
+
+    qrSection.classList.remove("hidden");
+    aiSection.classList.add("hidden");
+
+    showQRMessage(
+      "กดปุ่มเพื่อเปิดกล้องสแกน QR Code"
+    );
+
+    startButton.disabled = false;
+  }
+
+</script>
+
+</body>
+</html>
