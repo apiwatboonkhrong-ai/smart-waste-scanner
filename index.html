@@ -1,0 +1,294 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Waste Point | QR Scanner</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script src="https://unpkg.com/html5-qrcode"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #101813;
+      color: #fff;
+      font-family: 'Anuphan', sans-serif;
+    }
+
+    header {
+      padding: 22px 7%;
+      border-bottom: 1px solid #29372e;
+    }
+
+    .logo {
+      color: #8ce5ae;
+      font-size: 19px;
+      font-weight: 700;
+    }
+
+    main {
+      max-width: 700px;
+      margin: 45px auto;
+      padding: 20px;
+    }
+
+    h1 {
+      font-size: 29px;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: #9cafa2;
+      margin-bottom: 28px;
+    }
+
+    .panel {
+      background: #19251e;
+      border: 1px solid #304236;
+      border-radius: 18px;
+      padding: 25px;
+    }
+
+    #reader {
+      width: 100%;
+      max-width: 480px;
+      margin: 20px auto;
+      overflow: hidden;
+      border-radius: 12px;
+    }
+
+    #reader video {
+      border-radius: 12px;
+    }
+
+    button {
+      display: block;
+      width: 100%;
+      background: #267c4b;
+      color: white;
+      border: 0;
+      border-radius: 9px;
+      padding: 14px;
+      font-family: inherit;
+      font-size: 16px;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+
+    button:hover {
+      background: #32945b;
+    }
+
+    button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    .message {
+      text-align: center;
+      color: #9cafa2;
+      padding: 15px 5px;
+      line-height: 1.8;
+    }
+
+    .success {
+      color: #8ce5ae;
+    }
+
+    .error {
+      color: #ff9999;
+    }
+
+    .note {
+      color: #84978a;
+      font-size: 13px;
+      text-align: center;
+      margin-top: 20px;
+      line-height: 1.7;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">♻ SMART WASTE POINT</div>
+</header>
+
+<main>
+
+  <h1>สแกนบัตรนักเรียน</h1>
+
+  <div class="subtitle">
+    กรุณาแสดง QR Code บัตรนักเรียนต่อกล้อง
+  </div>
+
+  <section class="panel">
+
+    <h3>เครื่องสแกน QR Code</h3>
+
+    <div id="reader"></div>
+
+    <div class="message" id="message">
+      กดปุ่มด้านล่างเพื่อเปิดกล้อง
+    </div>
+
+    <button id="startButton" onclick="startScanner()">
+      เปิดกล้องเพื่อสแกน
+    </button>
+
+    <button id="stopButton" onclick="stopScanner()" disabled>
+      ปิดกล้อง
+    </button>
+
+    <div class="note">
+      ระบบจะส่งเฉพาะรหัสนักเรียนที่อ่านได้กลับไปยังหน้าระบบหลัก
+    </div>
+
+  </section>
+
+</main>
+
+<script>
+  let scanner = null;
+  let scanning = false;
+  let completed = false;
+
+  const message = document.getElementById('message');
+  const startButton = document.getElementById('startButton');
+  const stopButton = document.getElementById('stopButton');
+
+  function showMessage(text, type = '') {
+    message.textContent = text;
+    message.className = 'message ' + type;
+  }
+
+  async function startScanner() {
+
+    if (scanning) return;
+
+    if (typeof Html5Qrcode === 'undefined') {
+      showMessage('ไม่สามารถโหลดระบบสแกน QR ได้ กรุณารีเฟรชหน้าเว็บ', 'error');
+      return;
+    }
+
+    completed = false;
+
+    showMessage('กำลังเปิดกล้อง...');
+
+    startButton.disabled = true;
+
+    try {
+
+      if (!scanner) {
+        scanner = new Html5Qrcode('reader');
+      }
+
+      await scanner.start(
+        { facingMode: 'environment' },
+        {
+          fps: 10,
+          qrbox: {
+            width: 250,
+            height: 250
+          }
+        },
+        onScanSuccess,
+        () => {}
+      );
+
+      scanning = true;
+
+      showMessage('กล้องพร้อมใช้งาน กรุณาแสดง QR Code', 'success');
+
+      stopButton.disabled = false;
+
+    } catch (error) {
+
+      console.error(error);
+
+      showMessage(
+        'เปิดกล้องไม่สำเร็จ: ' + error,
+        'error'
+      );
+
+      startButton.disabled = false;
+    }
+  }
+
+  function onScanSuccess(decodedText) {
+
+    if (completed) return;
+
+    const studentId = decodedText.trim();
+
+    if (!/^\d{8}$/.test(studentId)) {
+      showMessage(
+        'QR Code นี้ไม่ใช่รหัสนักเรียน 8 หลัก กรุณาลองใหม่',
+        'error'
+      );
+      return;
+    }
+
+    completed = true;
+
+    showMessage('สแกนสำเร็จ กำลังส่งรหัสกลับระบบหลัก...', 'success');
+
+    if (window.opener && !window.opener.closed) {
+
+      window.opener.postMessage(
+        {
+          type: 'SMART_WASTE_QR',
+          studentId: studentId
+        },
+        '*'
+      );
+
+      stopScanner();
+
+      showMessage(
+        'ส่งรหัสสำเร็จ กรุณากลับไปยังหน้าระบบ Smart Waste Point',
+        'success'
+      );
+
+    } else {
+
+      showMessage(
+        'ไม่พบหน้าระบบหลัก กรุณาเปิดหน้านี้จากปุ่มสแกนใน Smart Waste Point',
+        'error'
+      );
+
+      completed = false;
+    }
+  }
+
+  async function stopScanner() {
+
+    if (scanner && scanning) {
+
+      try {
+        await scanner.stop();
+        await scanner.clear();
+      } catch (error) {
+        console.error(error);
+      }
+
+      scanning = false;
+    }
+
+    startButton.disabled = false;
+    stopButton.disabled = true;
+  }
+
+</script>
+
+</body>
+</html>
