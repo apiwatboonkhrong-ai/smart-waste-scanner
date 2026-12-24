@@ -12,6 +12,7 @@ let qrDetector = null;
 let qrCanvas = null;
 let qrCanvasContext = null;
 let studentId = '';
+let studentLookupBusy = false;
 let serialPort = null;
 let serialReader = null;
 let serialWriter = null;
@@ -118,20 +119,34 @@ function waitForNewWaste() {
   sceneChangeFrames = 0;
 }
 
-function setStudent(id) {
-  if (studentId) return;
-  studentId = id;
-  $('#next-student').hidden = false;
-  $('#student-chip').innerHTML = `<span class="avatar">${id.slice(-1)}</span><div><strong>รหัสนักเรียน ${id}</strong><small>อ่านรหัสจาก QR สำเร็จ</small></div>`;
-  setMessage('อ่าน QR สำเร็จ กำลังเตรียมกล้อง AI');
-  showStatusPopup('กำลังอ่าน QR', 'กำลังเตรียมรายการ', 'รอสักครู่ ระบบกำลังเตรียมกล้อง AI', true);
-  window.setTimeout(() => {
-    showStatusPopup('อ่าน QR สำเร็จ', 'ยืนยันรหัสนักเรียนแล้ว', `รหัสนักเรียน ${id}`, false);
+async function setStudent(id) {
+  if (studentId || studentLookupBusy) return;
+  studentLookupBusy = true;
+  setMessage('อ่านรหัสแล้ว กำลังตรวจสอบกับรายชื่อนักเรียน');
+  showStatusPopup('กำลังตรวจสอบ QR', 'กำลังค้นหารหัสนักเรียน', 'รอสักครู่ ระบบกำลังตรวจสอบข้อมูลในชีต', true);
+  try {
+    const response = await sendAppsScript('scannerStudentLookup', { studentId: id });
+    const student = response.student;
+    studentId = student.id;
+    $('#next-student').hidden = false;
+    $('#student-chip').innerHTML = `<span class="avatar">${student.id.slice(-1)}</span><div><strong>${escHtml(student.name)}</strong><small>${escHtml(student.id)} · ${escHtml(student.className)}</small></div>`;
+    setMessage('ตรวจสอบนักเรียนสำเร็จ กำลังเตรียมกล้อง AI');
+    showStatusPopup('ตรวจสอบสำเร็จ', 'ยืนยันนักเรียนแล้ว', `${student.name} · ${student.id}`, false);
     window.setTimeout(() => {
       $('#result-modal').hidden = true;
-      runPredictions();
+      if (scannerActive) runPredictions();
     }, 1000);
-  }, 500);
+  } catch (error) {
+    $('#student-chip').innerHTML = '<span class="avatar">?</span><div><strong>ยังไม่มีผู้ใช้งาน</strong><small>สแกน QR นักเรียนเพื่อเริ่ม</small></div>';
+    setMessage(error.message || 'ไม่พบรหัสนักเรียนในชีต');
+    showUnknownPopup('ไม่พบรหัสนักเรียน', error.message || 'ตรวจรหัสใน QR แล้วลองใหม่');
+  } finally {
+    studentLookupBusy = false;
+  }
+}
+
+function escHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
 }
 
 function loadModel() {
@@ -147,7 +162,7 @@ function loadModel() {
 }
 
 async function classifyFrame() {
-  if (!scannerActive || !model || !camera.videoWidth || requestBusy) return;
+  if (!scannerActive || !model || !$('#camera').videoWidth || requestBusy) return;
   if (!serialWriter) {
     setMessage('เชื่อมต่อ micro:bit ก่อนเริ่มสแกนขยะ');
     return;
@@ -213,8 +228,8 @@ async function runPredictions() {
 }
 
 async function qrLoop() {
-  if (!scannerActive || studentId || !$('#camera').videoWidth) {
-    if (scannerActive && !studentId) cameraFrameId = requestAnimationFrame(qrLoop);
+  if (!scannerActive || studentId || studentLookupBusy || !$('#camera').videoWidth) {
+    if (scannerActive && !studentId && !studentLookupBusy) cameraFrameId = requestAnimationFrame(qrLoop);
     return;
   }
   try {
@@ -240,7 +255,14 @@ async function qrLoop() {
       return;
     }
     const id = rawValues.map(extractStudentId).find(Boolean);
-    if (id) { invalidQrShown = false; qrNoReadShown = false; setStudent(id); return; }
+    if (id) {
+      invalidQrShown = false;
+      qrNoReadShown = false;
+      await setStudent(id);
+      if (studentId) return;
+      if (scannerActive) cameraFrameId = requestAnimationFrame(qrLoop);
+      return;
+    }
     if (rawValues.length && !invalidQrShown) {
       invalidQrShown = true;
       setMessage('ไม่รู้จัก QR นี้ — QR นักเรียนต้องมีรหัส 8 หลัก');
@@ -269,13 +291,17 @@ async function startCamera() {
     $('#start').disabled = true;
     $('#stop').disabled = false;
     setMessage('กล้องเปิดแล้ว กำลังค้นหา QR นักเรียน');
-    cameraFrameId = requestAnimationFrame(qrLoop);
+    if (studentId) runPredictions(); else cameraFrameId = requestAnimationFrame(qrLoop);
   } catch (error) {
     setMessage(error.name === 'NotAllowedError' ? 'อนุญาตให้เว็บใช้กล้องในเบราว์เซอร์ แล้วกดเริ่มสแกนอีกครั้ง' : `เปิดกล้องไม่ได้: ${error.message}`);
   }
 }
 
 function stopCamera() {
+  if (pendingWaste || requestBusy || studentLookupBusy) {
+    setMessage('กำลังรอให้รอบทิ้งขยะจบก่อน ปิดกล้องได้หลังถังปิดและบันทึกผลแล้ว');
+    return;
+  }
   scannerActive = false;
   cancelAnimationFrame(cameraFrameId);
   cancelAnimationFrame(predictionFrameId);
@@ -353,15 +379,30 @@ async function handleWasteClassification(wasteType, confidence) {
 
 async function connectBoard() {
   if (!('serial' in navigator)) { setMessage('เบราว์เซอร์นี้ไม่รองรับการเชื่อมต่อ micro:bit ผ่าน USB Serial'); return; }
+  if (serialWriter) { setMessage('micro:bit เชื่อมต่ออยู่แล้ว'); return; }
   try {
     serialPort = await navigator.serial.requestPort();
     await serialPort.open({ baudRate: 115200 });
     serialWriter = serialPort.writable.getWriter();
+    serialPort.addEventListener('disconnect', handleBoardDisconnect_);
     setBoardStatus(true);
     setMessage('micro:bit เชื่อมต่อแล้ว');
     readBoardMessages();
     if (pendingWaste) await sendOpenCommand_();
-  } catch (error) { setMessage(`เชื่อมต่อ micro:bit ไม่สำเร็จ: ${error.message}`); }
+  } catch (error) {
+    try { if (serialPort?.readable || serialPort?.writable) await serialPort.close(); } catch (_) {}
+    serialPort = null; serialWriter = null; setBoardStatus(false);
+    setMessage(`เชื่อมต่อ micro:bit ไม่สำเร็จ: ${error.message}`);
+  }
+}
+
+function handleBoardDisconnect_() {
+  serialPort = null; serialWriter = null; serialReader = null; setBoardStatus(false);
+  if (pendingWaste) {
+    pendingWaste = null; requestBusy = false; awaitingClose = false;
+    showUnknownPopup('micro:bit หลุดการเชื่อมต่อ', 'รอบนี้ยังยืนยันจำนวนขยะไม่ได้ จึงไม่เพิ่มแต้ม กรุณาเชื่อมต่อบอร์ดใหม่ก่อนเริ่มรอบถัดไป');
+  }
+  setMessage('micro:bit หลุดการเชื่อมต่อ ตรวจสาย USB แล้วเชื่อมต่อใหม่');
 }
 
 async function sendOpenCommand_() {
@@ -382,7 +423,11 @@ async function readBoardMessages() {
       const lines = serialBuffer.split(/\r?\n/); serialBuffer = lines.pop() || '';
       for (const line of lines) {
         const message = line.trim();
-        if (message.startsWith('COUNT:') && pendingWaste) {
+        if (message === 'READY') {
+          setMessage('micro:bit พร้อมทำงาน');
+        } else if (message.startsWith('OPENED:') && pendingWaste) {
+          setMessage(`เปิดฝาถัง ${pendingWaste.wasteType} แล้ว รอขยะผ่านเซ็นเซอร์`);
+        } else if (message.startsWith('COUNT:') && pendingWaste) {
           const count = Number(message.slice(6));
           if (Number.isInteger(count) && count >= 0) {
             pendingWaste.quantity = count;
@@ -402,6 +447,7 @@ async function readBoardMessages() {
           awaitingClear = true;
           clearFrames = 0;
           waitForNewWaste();
+          showUnknownPopup('ถังยังทำงานอยู่', 'บอร์ดแจ้งว่าถังยังไม่พร้อม รายการนี้ไม่ได้บันทึกแต้ม รอให้ถังปิดแล้วลองใหม่');
           setMessage('ถังยังทำงานรอบก่อนอยู่ รอให้ฝาปิดก่อน');
         } else if (message === 'TIMEOUT') {
           awaitingClose = false;
@@ -410,7 +456,7 @@ async function readBoardMessages() {
           awaitingClear = true;
           clearFrames = 0;
           waitForNewWaste();
-          showStatusPopup('หมดเวลารอตรวจจับ', 'ยังไม่มีขยะผ่านเซ็นเซอร์', 'นำขยะออกจากกรอบกล้อง แล้วเตรียมสแกนรายการถัดไป', false);
+          showUnknownPopup('หมดเวลารอตรวจจับ', 'ยังไม่มีขยะผ่านเซ็นเซอร์ จึงไม่ได้เพิ่มแต้ม นำขยะออกจากกรอบกล้องแล้วลองใหม่');
           setMessage('หมดเวลารอตรวจจับ ยังไม่ได้เพิ่มแต้ม');
         }
       }
@@ -451,6 +497,9 @@ $('#connect-board').addEventListener('click', connectBoard);
 $('#next-student').addEventListener('click', () => {
   if (pendingWaste || requestBusy) return;
   studentId = '';
+  unknownShown = false;
+  invalidQrShown = false;
+  qrNoReadShown = false;
   $('#next-student').hidden = true;
   $('#student-chip').innerHTML = '<span class="avatar">?</span><div><strong>รอสแกน QR นักเรียนคนถัดไป</strong><small>กล้องยังเปิดอยู่</small></div>';
   stableLabel = '';
