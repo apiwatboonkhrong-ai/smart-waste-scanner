@@ -1,9 +1,703 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f3eb">
+<title>Smart Waste Point</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode"></script>
+
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg:#f7f3eb;
+  --paper:#fffdf8;
+  --ink:#34443b;
+  --muted:#7d897f;
+  --green:#789783;
+  --green2:#e4eee5;
+  --peach:#f5e4d8;
+  --line:#e9e4da;
+  --red:#b75c52;
+}
+
+* { box-sizing:border-box; }
+
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:Prompt,sans-serif;
+}
+
+.wrap {
+  max-width:950px;
+  margin:auto;
+  padding:22px;
+}
+
+.top {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:20px;
+}
+
+.brand {
+  font-size:21px;
+  font-weight:700;
+}
+
+.brand small {
+  display:block;
+  font-size:12px;
+  color:var(--muted);
+  font-weight:400;
+}
+
+.pill {
+  font-size:12px;
+  background:var(--green2);
+  padding:7px 12px;
+  border-radius:30px;
+}
+
+.panel {
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:22px;
+  padding:20px;
+  margin-bottom:16px;
+  box-shadow:0 12px 35px #4657470c;
+}
+
+.title {
+  font-size:22px;
+  font-weight:600;
+  margin:0 0 5px;
+}
+
+.sub {
+  font-size:13px;
+  color:var(--muted);
+  margin:0 0 18px;
+}
+
+.field { margin:12px 0; }
+
+.field label {
+  display:block;
+  font-size:13px;
+  margin-bottom:6px;
+  color:#66756a;
+}
+
+.field input,
+.field select {
+  width:100%;
+  padding:12px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  font:inherit;
+  background:white;
+}
+
+.btn {
+  border:0;
+  border-radius:12px;
+  padding:11px 16px;
+  background:var(--green);
+  color:white;
+  font:inherit;
+  cursor:pointer;
+}
+
+.btn.light {
+  background:var(--green2);
+  color:#4e6956;
+}
+
+.btn:disabled {
+  opacity:.5;
+  cursor:not-allowed;
+}
+
+.grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:15px;
+}
+
+.hidden { display:none!important; }
+
+.msg {
+  font-size:13px;
+  color:var(--red);
+  min-height:20px;
+  margin-top:8px;
+}
+
+.score {
+  font-size:34px;
+  font-weight:600;
+}
+
+.muted {
+  color:var(--muted);
+  font-size:13px;
+}
+
+.camera {
+  background:#f1eee6;
+  border-radius:16px;
+  min-height:220px;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+}
+
+#camera video,
+#camera canvas {
+  width:100%;
+  max-width:100%;
+  border-radius:16px;
+}
+
+#qr-reader {
+  width:100%;
+  max-width:420px;
+  margin:auto;
+}
+
+#qr-reader video {
+  border-radius:14px;
+}
+
+.status {
+  padding:11px 13px;
+  background:var(--green2);
+  border-radius:12px;
+  font-size:13px;
+  margin:12px 0;
+}
+
+.status.warn { background:var(--peach); }
+
+.row {
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  align-items:center;
+}
+
+.row>* { flex:1; }
+
+table {
+  width:100%;
+  border-collapse:collapse;
+  font-size:13px;
+}
+
+td,th {
+  text-align:left;
+  padding:10px;
+  border-bottom:1px solid var(--line);
+}
+
+th { color:var(--muted); }
+
+.tablebox { overflow:auto; }
+
+.tabs {
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin:12px 0;
+}
+
+.tabs button {
+  border:0;
+  border-radius:12px;
+  padding:9px 13px;
+  background:white;
+  color:var(--ink);
+  cursor:pointer;
+  font:inherit;
+}
+
+.tabs button.active {
+  background:var(--green2);
+  color:#4e6956;
+}
+
+.modal {
+  position:fixed;
+  inset:0;
+  background:#1c2a2299;
+  z-index:50;
+  display:grid;
+  place-items:center;
+  padding:18px;
+}
+
+.modal .panel {
+  width:min(460px,100%);
+  text-align:center;
+  margin:0;
+}
+
+@media(max-width:700px) {
+  .wrap { padding:13px; }
+  .grid { grid-template-columns:1fr; }
+  .top { align-items:flex-start; }
+}
+</style>
+</head>
+
+<body>
+<div class="wrap">
+
+<div class="top">
+  <div class="brand">
+    ♻ Smart Waste Point
+    <small>แยกขยะง่าย ๆ สะสมคะแนนได้ทุกวัน</small>
+  </div>
+  <span class="pill">STUDENT • ADMIN</span>
+</div>
+
+<!-- LOGIN -->
+<section id="loginView" class="panel">
+  <h1 class="title">เข้าสู่ระบบ Smart Waste Point</h1>
+  <p class="sub">เลือกประเภทบัญชีเพื่อเข้าสู่ระบบ</p>
+
+  <div class="field">
+    <label>ประเภทผู้ใช้งาน</label>
+    <select id="loginRole">
+      <option value="student">นักเรียน</option>
+      <option value="admin">ผู้ดูแลระบบ (Admin)</option>
+    </select>
+  </div>
+
+  <div id="studentLoginFields">
+    <div class="grid">
+      <div>
+        <div id="qr-reader"></div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn light" id="startQr">เปิดกล้องสแกน QR</button>
+          <button class="btn light" id="stopQr">ปิดกล้อง</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="field">
+          <label>รหัสนักเรียน 8 หลัก</label>
+          <input id="studentId" inputmode="numeric" maxlength="8" placeholder="สแกน QR หรือกรอกรหัส">
+        </div>
+
+        <div class="field">
+          <label>PIN 6 หลัก</label>
+          <input id="pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••••">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="adminLoginFields" class="hidden">
+    <div class="field">
+      <label>ชื่อผู้ใช้ Admin</label>
+      <input id="adminUsername" autocomplete="username" placeholder="ชื่อผู้ใช้">
+    </div>
+
+    <div class="field">
+      <label>รหัสผ่าน</label>
+      <input id="adminPassword" type="password" autocomplete="current-password" placeholder="รหัสผ่าน Admin">
+    </div>
+  </div>
+
+  <button class="btn" id="loginBtn">เข้าสู่ระบบ</button>
+  <div id="loginMsg" class="msg"></div>
+  <p class="muted">นักเรียนที่ยังไม่มี PIN กรุณาติดต่อผู้ดูแลระบบ</p>
+</section>
+
+<!-- STUDENT -->
+<section id="appView" class="hidden">
+
+  <div class="panel">
+    <div class="row">
+      <div>
+        <div class="muted">สวัสดี</div>
+        <h2 id="studentName" class="title">นักเรียน</h2>
+        <div class="muted" id="studentMeta"></div>
+      </div>
+
+      <div style="text-align:right">
+        <div class="muted">คะแนนสะสม</div>
+        <div class="score" id="points">0</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="active" data-tab="deposit">ทิ้งขยะ</button>
+      <button data-tab="history">ประวัติ</button>
+      <button data-tab="pinChange">เปลี่ยน PIN</button>
+    </div>
+  </div>
+
+  <!-- DEPOSIT -->
+  <section id="deposit" class="tabPage">
+    <div class="grid">
+
+      <div class="panel">
+        <h3 class="title">1. ตรวจจับประเภทขยะ</h3>
+        <p class="sub">เปิดกล้องและนำขยะมาไว้ในกรอบภาพ</p>
+
+        <div id="camera" class="camera">
+          <span class="muted">ยังไม่ได้เปิดกล้อง</span>
+        </div>
+
+        <div class="row" style="margin-top:12px">
+          <button class="btn" id="startCamera">เปิดกล้อง AI</button>
+          <button class="btn light" id="stopCamera">ปิดกล้อง</button>
+        </div>
+
+        <div class="status" id="aiStatus">สถานะ: ยังไม่ได้เริ่ม AI</div>
+
+        <div>
+          <b id="prediction">รอผลการตรวจจับ</b>
+          <div class="muted" id="confidence"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3 class="title">2. ยืนยันการทิ้งขยะ</h3>
+        <p class="sub">เชื่อมต่อ micro:bit ผ่าน USB ก่อนนำขยะไปทิ้ง</p>
+
+        <button class="btn light" id="connectSerial">เชื่อมต่อ micro:bit USB</button>
+
+        <div class="status warn" id="serialStatus">ยังไม่ได้เชื่อมต่อ micro:bit</div>
+        <div class="status" id="depositStatus">รอผลการตรวจจับจาก AI</div>
+
+        <div class="score" id="earned">+0</div>
+        <div class="muted">คะแนนที่จะได้รับ</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3 class="title">รายการในรอบนี้</h3>
+      <div class="muted" id="roundSummary">ยังไม่มีขยะที่ยืนยันแล้ว</div>
+
+      <div class="row" style="margin-top:10px">
+        <button class="btn light" id="finishRound" disabled>จบการทำงาน</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="history" class="tabPage hidden">
+    <div class="panel">
+      <h3 class="title">ประวัติการทิ้งขยะ</h3>
+
+      <div class="tablebox">
+        <table>
+          <thead>
+            <tr>
+              <th>วันที่</th>
+              <th>ประเภท</th>
+              <th>คะแนน</th>
+              <th>สถานะ</th>
+            </tr>
+          </thead>
+          <tbody id="wasteRows"></tbody>
+        </table>
+      </div>
+
+      <h3 class="title" style="margin-top:25px">ประวัติการแลกสินค้า</h3>
+
+      <div class="tablebox">
+        <table>
+          <thead>
+            <tr>
+              <th>วันที่</th>
+              <th>สินค้า</th>
+              <th>จำนวน</th>
+              <th>คะแนน</th>
+            </tr>
+          </thead>
+          <tbody id="redeemRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHANGE PIN -->
+  <section id="pinChange" class="tabPage hidden">
+    <div class="panel" style="max-width:480px">
+      <h3 class="title">เปลี่ยน PIN</h3>
+      <p class="sub">ตั้ง PIN ใหม่เป็นตัวเลข 6 หลัก</p>
+
+      <div class="field">
+        <label>PIN ปัจจุบัน</label>
+        <input id="oldPin" type="password" maxlength="6" inputmode="numeric">
+      </div>
+
+      <div class="field">
+        <label>PIN ใหม่</label>
+        <input id="newPin" type="password" maxlength="6" inputmode="numeric">
+      </div>
+
+      <button class="btn" id="changePinBtn">บันทึก PIN ใหม่</button>
+      <div id="pinMsg" class="msg"></div>
+    </div>
+  </section>
+
+  <div style="text-align:right;margin:12px">
+    <button class="btn light" id="logoutBtn">ออกจากระบบ</button>
+  </div>
+</section>
+
+<!-- ADMIN -->
+<section id="adminView" class="hidden">
+
+  <div class="panel">
+    <div class="row">
+      <div>
+        <div class="muted">ผู้ดูแลระบบ</div>
+        <h2 class="title" id="adminName">Admin</h2>
+      </div>
+      <button class="btn light" id="adminLogout">ออกจากระบบ</button>
+    </div>
+
+    <div class="tabs">
+      <button class="active" data-admin-tab="overview">ภาพรวม</button>
+      <button data-admin-tab="students">นักเรียน</button>
+      <button data-admin-tab="products">สินค้า</button>
+    </div>
+  </div>
+
+  <div id="adminOverview" class="panel">
+    <h3 class="title">ภาพรวมระบบ</h3>
+
+    <div class="grid">
+      <div>
+        <div class="muted">นักเรียนทั้งหมด</div>
+        <div class="score" id="totalStudents">-</div>
+      </div>
+
+      <div>
+        <div class="muted">นักเรียนที่เข้าสู่ระบบ</div>
+        <div class="score" id="loginStudents">-</div>
+      </div>
+
+      <div>
+        <div class="muted">นักเรียนที่ทิ้งขยะ</div>
+        <div class="score" id="depositorStudents">-</div>
+      </div>
+    </div>
+
+    <button class="btn light" id="refreshAdmin">รีเฟรชข้อมูล</button>
+  </div>
+
+  <div id="adminStudents" class="panel hidden">
+    <h3 class="title">รายชื่อนักเรียน</h3>
+
+    <div class="tablebox">
+      <table>
+        <thead>
+          <tr>
+            <th>รหัส</th>
+            <th>ชื่อ</th>
+            <th>ชั้น</th>
+            <th>คะแนน</th>
+          </tr>
+        </thead>
+        <tbody id="adminStudentRows"></tbody>
+      </table>
+    </div>
+
+    <div class="field">
+      <label>รหัสนักเรียนสำหรับตั้ง/รีเซ็ต PIN</label>
+      <input id="resetStudentId" maxlength="8">
+    </div>
+
+    <div class="field">
+      <label>PIN ใหม่ 6 หลัก</label>
+      <input id="resetStudentPin" maxlength="6" inputmode="numeric">
+    </div>
+
+    <button class="btn" id="resetPinBtn">รีเซ็ต PIN</button>
+    <div id="adminStudentMsg" class="msg"></div>
+  </div>
+
+  <div id="adminProducts" class="panel hidden">
+    <h3 class="title">จัดการสินค้า</h3>
+
+    <div class="tablebox">
+      <table>
+        <thead>
+          <tr>
+            <th>รหัส</th>
+            <th>สินค้า</th>
+            <th>คะแนน</th>
+            <th>คงเหลือ</th>
+          </tr>
+        </thead>
+        <tbody id="adminProductRows"></tbody>
+      </table>
+    </div>
+
+    <p class="muted">การเพิ่มหรือแก้ไขสินค้าใช้ฟอร์มด้านล่าง</p>
+
+    <div class="field">
+      <label>รหัสสินค้า</label>
+      <input id="prodId">
+    </div>
+
+    <div class="field">
+      <label>ชื่อสินค้า</label>
+      <input id="prodName">
+    </div>
+
+    <div class="grid">
+      <div class="field">
+        <label>คะแนนที่ใช้</label>
+        <input id="prodPoints" type="number" min="0">
+      </div>
+
+      <div class="field">
+        <label>จำนวนสต็อก</label>
+        <input id="prodStock" type="number" min="0">
+      </div>
+    </div>
+
+    <div class="field">
+      <label>หมวดหมู่</label>
+      <input id="prodCategory">
+    </div>
+
+    <div class="field">
+      <label>รายละเอียด</label>
+      <input id="prodDescription">
+    </div>
+
+    <div class="field">
+      <label>URL รูปภาพ (ถ้ามี)</label>
+      <input id="prodImage">
+    </div>
+
+    <button class="btn" id="saveProductBtn">บันทึกสินค้า</button>
+    <div id="adminProductMsg" class="msg"></div>
+  </div>
+</section>
+
+<!-- SCORE MODAL -->
+<div id="scoreModal" class="modal hidden">
+  <div class="panel">
+    <div style="font-size:42px">♻️</div>
+    <h2 class="title" id="scoreModalTitle">ยืนยันการทิ้งสำเร็จ</h2>
+    <div class="muted" id="scoreModalType"></div>
+    <div class="score" id="scoreModalPoints">+0 คะแนน</div>
+    <div class="muted" id="scoreModalTotal"></div>
+
+    <div class="row" style="margin-top:18px">
+      <button class="btn" id="continueScan">สแกนต่อ</button>
+      <button class="btn light" id="endScan">จบการทำงาน</button>
+    </div>
+  </div>
+</div>
+
+<!-- SUMMARY MODAL -->
+<div id="summaryModal" class="modal hidden" style="z-index:60">
+  <div class="panel">
+    <div style="font-size:42px">🎉</div>
+    <h2 class="title">สรุปการทิ้งขยะ</h2>
+    <div class="score" id="summaryPoints">0 คะแนน</div>
+    <div class="muted" id="summaryCount"></div>
+    <div id="summaryItems" style="text-align:left;margin:15px 0"></div>
+    <button class="btn" id="backToAccount">กลับหน้าบัญชีของฉัน</button>
+  </div>
+</div>
+
+</div>
+
+<!-- API FRAME -->
+<iframe name="apiFrame" id="apiFrame" class="hidden"></iframe>
+
+<form id="apiForm" method="post" target="apiFrame" class="hidden">
+  <input name="payload" id="payload">
+</form>
+
+<script>
 /* =====================================================
-   API COMMUNICATION - FIXED POSTMESSAGE
+   SMART WASTE POINT - STUDENT FRONTEND
+   ===================================================== */
+
+/* GOOGLE APPS SCRIPT URL */
+const API_URL =
+'https://script.google.com/macros/s/AKfycbwMXAhpIb1xFW2FW-tWrPq6OgVFFPGcmtCGCjTtTE_lb5Yu-p0VGZcOJlSFDVJxtoDV/exec';
+
+const MODEL_URL =
+'https://teachablemachine.withgoogle.com/models/pkRs7qabu/';
+
+const ORIGIN = location.origin;
+
+let token = '';
+let userType = '';
+
+let qrScanner = null;
+
+let model = null;
+let webcam = null;
+let aiTimer = null;
+
+let predictionBusy = false;
+
+let serialPort = null;
+let serialReader = null;
+let serialWriter = null;
+let serialBuffer = '';
+
+let stableLabel = '';
+let stableCount = 0;
+let currentPrediction = null;
+
+let commandSent = false;
+let depositPending = false;
+let recordingWaste = false;
+
+let sessionItems = [];
+
+/* =====================================================
+   COMMON FUNCTIONS
+   ===================================================== */
+
+const $ = id => document.getElementById(id);
+
+function setText(id, value) {
+  $(id).textContent = value;
+}
+
+function esc(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#39;'
+  })[char]);
+}
+
+/* =====================================================
+   API COMMUNICATION - FIXED
    ===================================================== */
 
 function api(action, data = {}, sessionToken = '') {
   return new Promise((resolve, reject) => {
+
     const channel = 'SMART_WASTE_POINT_API';
 
     const requestId =
@@ -58,11 +752,8 @@ function api(action, data = {}, sessionToken = '') {
       if (!message.result) {
         finish(
           reject,
-          new Error(
-            'ได้รับคำตอบจากระบบ แต่ไม่มีข้อมูลผลลัพธ์'
-          )
+          new Error('ได้รับคำตอบจากระบบ แต่ไม่มีข้อมูลผลลัพธ์')
         );
-
         return;
       }
 
@@ -100,3 +791,1095 @@ function api(action, data = {}, sessionToken = '') {
     }
   });
 }
+
+/* =====================================================
+   LOGIN ROLE
+   ===================================================== */
+
+$('loginRole').onchange = () => {
+  const admin = $('loginRole').value === 'admin';
+
+  $('studentLoginFields').classList.toggle('hidden', admin);
+  $('adminLoginFields').classList.toggle('hidden', !admin);
+
+  setText('loginMsg', '');
+};
+
+/* =====================================================
+   QR SCANNER
+   ===================================================== */
+
+$('startQr').onclick = async () => {
+  try {
+    if (!qrScanner) {
+      qrScanner = new Html5Qrcode('qr-reader');
+    }
+
+    const cameras = await Html5Qrcode.getCameras();
+
+    if (!cameras.length) {
+      throw new Error('ไม่พบกล้อง');
+    }
+
+    await qrScanner.start(
+      cameras[0].id,
+      {
+        fps:10,
+        qrbox:{width:220,height:220}
+      },
+      text => {
+        const match = text.match(/\d{8}/);
+        const studentId = match ? match[0] : text.trim();
+
+        if (/^\d{8}$/.test(studentId)) {
+          $('studentId').value = studentId;
+          stopQr();
+        }
+      },
+      () => {}
+    );
+
+  } catch (error) {
+    setText('loginMsg', error.message);
+  }
+};
+
+$('stopQr').onclick = stopQr;
+
+async function stopQr() {
+  if (qrScanner && qrScanner.isScanning) {
+    try {
+      await qrScanner.stop();
+    } catch (error) {}
+  }
+}
+
+/* =====================================================
+   LOGIN
+   ===================================================== */
+
+$('loginBtn').onclick = async () => {
+  const role = $('loginRole').value;
+
+  $('loginBtn').disabled = true;
+  setText('loginMsg', 'กำลังเข้าสู่ระบบ...');
+
+  try {
+    let result;
+
+    if (role === 'student') {
+      const studentId = $('studentId').value.trim();
+      const pin = $('pin').value.trim();
+
+      if (!/^\d{8}$/.test(studentId) || !/^\d{6}$/.test(pin)) {
+        throw new Error('กรุณาระบุรหัสนักเรียน 8 หลักและ PIN 6 หลัก');
+      }
+
+      result = await api('studentLogin', {
+        studentId,
+        pin
+      });
+
+    } else {
+      const username = $('adminUsername').value.trim();
+      const password = $('adminPassword').value;
+
+      if (!username || !password) {
+        throw new Error('กรุณากรอกชื่อผู้ใช้และรหัสผ่าน Admin');
+      }
+
+      result = await api('adminLogin', {
+        username,
+        password
+      });
+    }
+
+    if (!result.success) {
+      throw new Error(result.message || 'เข้าสู่ระบบไม่สำเร็จ');
+    }
+
+    token = result.token;
+    userType = role;
+
+    await stopQr();
+
+    $('loginView').classList.add('hidden');
+
+    if (role === 'student') {
+      $('appView').classList.remove('hidden');
+
+      await loadDashboard();
+
+      if (result.mustChangePin) {
+        document.querySelector('[data-tab="pinChange"]').click();
+
+        setText(
+          'pinMsg',
+          'กรุณาเปลี่ยน PIN เริ่มต้นก่อนใช้งานต่อ'
+        );
+      }
+
+    } else {
+      $('adminView').classList.remove('hidden');
+
+      setText(
+        'adminName',
+        result.admin.displayName || result.admin.username
+      );
+
+      await loadAdmin();
+    }
+
+  } catch (error) {
+    $('loginView').classList.remove('hidden');
+    setText('loginMsg', error.message);
+
+  } finally {
+    $('loginBtn').disabled = false;
+  }
+};
+
+/* =====================================================
+   STUDENT DASHBOARD
+   ===================================================== */
+
+async function loadDashboard() {
+  const result = await api('studentDashboard', {}, token);
+
+  if (!result.success) {
+    throw new Error(result.message);
+  }
+
+  setText('studentName', result.student.name);
+
+  setText(
+    'studentMeta',
+    result.student.id + ' • ' + result.student.className
+  );
+
+  setText('points', result.student.points);
+
+  $('wasteRows').innerHTML =
+    (result.wasteHistory || []).map(item => `
+      <tr>
+        <td>${esc(item.timestamp)}</td>
+        <td>${esc(item.type || item.name)}</td>
+        <td>+${esc(item.points)}</td>
+        <td>${esc(item.status)}</td>
+      </tr>
+    `).join('') ||
+    '<tr><td colspan="4">ยังไม่มีประวัติ</td></tr>';
+
+  $('redeemRows').innerHTML =
+    (result.redeemHistory || []).map(item => `
+      <tr>
+        <td>${esc(item.timestamp)}</td>
+        <td>${esc(item.name)}</td>
+        <td>${esc(item.quantity)}</td>
+        <td>${esc(item.points)}</td>
+      </tr>
+    `).join('') ||
+    '<tr><td colspan="4">ยังไม่มีประวัติ</td></tr>';
+}
+
+/* =====================================================
+   STUDENT TABS
+   ===================================================== */
+
+document.querySelectorAll('[data-tab]').forEach(button => {
+  button.onclick = () => {
+
+    document.querySelectorAll('[data-tab]').forEach(item => {
+      item.classList.toggle('active', item === button);
+    });
+
+    document.querySelectorAll('.tabPage').forEach(page => {
+      page.classList.toggle(
+        'hidden',
+        page.id !== button.dataset.tab
+      );
+    });
+
+    if (button.dataset.tab === 'history') {
+      loadDashboard().catch(error => alert(error.message));
+    }
+  };
+});
+
+/* =====================================================
+   CHANGE STUDENT PIN
+   ===================================================== */
+
+$('changePinBtn').onclick = async () => {
+  const oldPin = $('oldPin').value;
+  const newPin = $('newPin').value;
+
+  if (!/^\d{6}$/.test(oldPin) || !/^\d{6}$/.test(newPin)) {
+    setText('pinMsg', 'PIN ต้องเป็นตัวเลข 6 หลัก');
+    return;
+  }
+
+  try {
+    const result = await api(
+      'changeStudentPin',
+      {oldPin,newPin},
+      token
+    );
+
+    if (!result.success) {
+      throw new Error(result.message);
+    }
+
+    setText('pinMsg', result.message);
+
+    $('oldPin').value = '';
+    $('newPin').value = '';
+
+  } catch (error) {
+    setText('pinMsg', error.message);
+  }
+};
+
+/* =====================================================
+   AI MODEL
+   ===================================================== */
+
+async function loadModel() {
+  if (!model) {
+    model = await tmImage.load(
+      MODEL_URL + 'model.json',
+      MODEL_URL + 'metadata.json'
+    );
+  }
+}
+
+$('startCamera').onclick = startScanCamera;
+$('stopCamera').onclick = stopCamera;
+
+async function startScanCamera() {
+  try {
+    if (depositPending || recordingWaste) {
+      return;
+    }
+
+    setText('aiStatus', 'กำลังโหลดโมเดล AI...');
+
+    await loadModel();
+
+    if (!webcam) {
+      webcam = new tmImage.Webcam(420,315,true);
+
+      await webcam.setup();
+      await webcam.play();
+
+      $('camera').innerHTML = '';
+      $('camera').appendChild(webcam.canvas);
+    }
+
+    if (aiTimer) {
+      clearInterval(aiTimer);
+      aiTimer = null;
+    }
+
+    stableLabel = '';
+    stableCount = 0;
+    currentPrediction = null;
+
+    commandSent = false;
+
+    setText('prediction', 'รอผลการตรวจจับ');
+    setText('confidence', '');
+    setText('earned', '+0');
+
+    setText(
+      'depositStatus',
+      'นำขยะ 1 ชิ้นเข้ากรอบกล้อง'
+    );
+
+    setText('aiStatus', 'AI กำลังตรวจจับขยะ');
+
+    aiTimer = setInterval(predictFrame,350);
+
+  } catch (error) {
+    setText(
+      'aiStatus',
+      'เปิดกล้องไม่สำเร็จ: ' + error.message
+    );
+  }
+}
+
+function stopCamera() {
+  if (aiTimer) {
+    clearInterval(aiTimer);
+    aiTimer = null;
+  }
+
+  if (webcam) {
+    try {
+      webcam.stop();
+    } catch (error) {}
+
+    webcam = null;
+  }
+
+  $('camera').innerHTML =
+    '<span class="muted">ปิดกล้องแล้ว</span>';
+
+  setText('aiStatus', 'ปิดกล้อง AI แล้ว');
+}
+
+/* =====================================================
+   CLASSIFY WASTE
+   ===================================================== */
+
+function classify(label) {
+  const text = String(label).toLowerCase();
+
+  if (
+    text.includes('can') ||
+    text.includes('กระป๋อง')
+  ) {
+    return 'กระป๋อง';
+  }
+
+  if (
+    text.includes('bottle') ||
+    text.includes('plastic') ||
+    text.includes('ขวด')
+  ) {
+    return 'ขวดพลาสติก';
+  }
+
+  return null;
+}
+
+/* =====================================================
+   AI PREDICTION
+   ===================================================== */
+
+async function predictFrame() {
+  if (
+    !webcam ||
+    !model ||
+    depositPending ||
+    commandSent ||
+    recordingWaste ||
+    predictionBusy
+  ) {
+    return;
+  }
+
+  predictionBusy = true;
+
+  try {
+    webcam.update();
+
+    const predictions = await model.predict(webcam.canvas);
+
+    predictions.sort(
+      (a,b) => b.probability - a.probability
+    );
+
+    const best = predictions[0];
+
+    if (!best) return;
+
+    const type = classify(best.className);
+    const confidence = best.probability;
+
+    setText(
+      'prediction',
+      type || 'ยังไม่พบประเภทขยะ'
+    );
+
+    setText(
+      'confidence',
+      'ความมั่นใจ ' +
+      (confidence * 100).toFixed(1) +
+      '%'
+    );
+
+    if (type && confidence >= 0.85) {
+      if (stableLabel === type) {
+        stableCount++;
+      } else {
+        stableLabel = type;
+        stableCount = 1;
+      }
+
+      currentPrediction = {
+        type,
+        confidence
+      };
+
+      setText(
+        'aiStatus',
+        'พบ ' + type +
+        ' • ยืนยัน ' + stableCount + '/4 เฟรม'
+      );
+
+      const points = type === 'กระป๋อง' ? 1 : 2;
+
+      setText('earned','+' + points);
+
+      if (stableCount >= 4) {
+        if (!serialWriter) {
+          setText(
+            'depositStatus',
+            'AI ยืนยันประเภทแล้ว กรุณาเชื่อมต่อ micro:bit USB'
+          );
+          return;
+        }
+
+        commandSent = true;
+        depositPending = true;
+
+        setText(
+          'depositStatus',
+          'AI ยืนยันแล้ว กำลังรอเซนเซอร์ตรวจสอบการทิ้ง'
+        );
+
+        try {
+          await sendSerial(
+            type === 'กระป๋อง' ? 'CAN' : 'BOTTLE'
+          );
+
+        } catch (error) {
+          commandSent = false;
+          depositPending = false;
+
+          setText(
+            'depositStatus',
+            'ส่งคำสั่งไม่สำเร็จ: ' + error.message
+          );
+        }
+      }
+
+    } else {
+      stableLabel = '';
+      stableCount = 0;
+      currentPrediction = null;
+
+      setText(
+        'aiStatus',
+        'รอภาพขยะที่ชัดเจน (ความมั่นใจอย่างน้อย 85%)'
+      );
+
+      setText('earned','+0');
+    }
+
+  } catch (error) {
+    setText(
+      'aiStatus',
+      'เกิดข้อผิดพลาดในการประมวลผล AI: ' + error.message
+    );
+
+  } finally {
+    predictionBusy = false;
+  }
+}
+
+/* =====================================================
+   MICRO:BIT USB SERIAL
+   ===================================================== */
+
+$('connectSerial').onclick = async () => {
+  if (!('serial' in navigator)) {
+    setText(
+      'serialStatus',
+      'เบราว์เซอร์นี้ไม่รองรับ Web Serial กรุณาใช้ Chrome หรือ Edge บนคอมพิวเตอร์'
+    );
+    return;
+  }
+
+  try {
+    if (serialPort) {
+      setText('serialStatus','micro:bit เชื่อมต่ออยู่แล้ว');
+      return;
+    }
+
+    serialPort = await navigator.serial.requestPort();
+
+    await serialPort.open({
+      baudRate:115200
+    });
+
+    serialWriter = serialPort.writable.getWriter();
+    serialReader = serialPort.readable.getReader();
+
+    serialBuffer = '';
+
+    setText(
+      'serialStatus',
+      'เชื่อมต่อ micro:bit แล้ว'
+    );
+
+    readSerial();
+
+  } catch (error) {
+    setText(
+      'serialStatus',
+      'เชื่อมต่อไม่สำเร็จ: ' + error.message
+    );
+  }
+};
+
+/* =====================================================
+   READ SERIAL
+   ===================================================== */
+
+async function readSerial() {
+  try {
+    while (serialPort && serialReader) {
+      const {value,done} = await serialReader.read();
+
+      if (done) break;
+
+      if (value) {
+        serialBuffer += new TextDecoder().decode(value);
+
+        const lines = serialBuffer.split(/\r?\n/);
+
+        serialBuffer = lines.pop();
+
+        for (const line of lines) {
+          await handleSerialLine(line.trim());
+        }
+      }
+    }
+
+  } catch (error) {
+    setText(
+      'serialStatus',
+      'การเชื่อมต่อ USB ขาดหาย: ' + error.message
+    );
+  }
+}
+
+/* =====================================================
+   SEND COMMAND TO MICRO:BIT
+   ===================================================== */
+
+async function sendSerial(command) {
+  if (!serialWriter) {
+    throw new Error('กรุณาเชื่อมต่อ micro:bit ก่อน');
+  }
+
+  await serialWriter.write(
+    new TextEncoder().encode(command + '\n')
+  );
+}
+
+/* =====================================================
+   HANDLE MICRO:BIT RESPONSE
+   ===================================================== */
+
+async function handleSerialLine(line) {
+  if (
+    !line.startsWith('DEPOSITED:') ||
+    !depositPending ||
+    !currentPrediction ||
+    recordingWaste
+  ) {
+    return;
+  }
+
+  const hardwareType = line.substring(10).trim();
+
+  const expected =
+    currentPrediction.type === 'กระป๋อง'
+      ? 'CAN'
+      : 'BOTTLE';
+
+  if (hardwareType !== expected) {
+    setText(
+      'depositStatus',
+      'ประเภทจากเซนเซอร์ไม่ตรงกับ AI กรุณาตรวจสอบและลองใหม่'
+    );
+
+    depositPending = false;
+    commandSent = false;
+
+    stableLabel = '';
+    stableCount = 0;
+    currentPrediction = null;
+
+    setText('earned','+0');
+
+    return;
+  }
+
+  recordingWaste = true;
+
+  if (aiTimer) {
+    clearInterval(aiTimer);
+    aiTimer = null;
+  }
+
+  try {
+    setText(
+      'depositStatus',
+      'เซนเซอร์ยืนยันแล้ว กำลังบันทึกคะแนน'
+    );
+
+    const type = currentPrediction.type;
+    const confidence = currentPrediction.confidence;
+
+    const requestId =
+      'SWP-' +
+      Date.now() +
+      '-' +
+      Math.random().toString(36).slice(2,9);
+
+    const result = await api(
+      'recordWaste',
+      {
+        hardwareConfirmed:true,
+        wasteType:type,
+        confidence:confidence,
+        requestId:requestId
+      },
+      token
+    );
+
+    if (!result.success) {
+      throw new Error(result.message);
+    }
+
+    sessionItems.push({
+      type:type,
+      points:Number(result.pointsEarned)
+    });
+
+    setText('points',result.totalPoints);
+
+    setText(
+      'earned',
+      '+' + result.pointsEarned
+    );
+
+    setText(
+      'roundSummary',
+      'ยืนยันแล้ว ' +
+      sessionItems.length +
+      ' ชิ้น • ได้ ' +
+      sessionItems.reduce(
+        (total,item) => total + item.points,
+        0
+      ) +
+      ' คะแนน'
+    );
+
+    $('finishRound').disabled = false;
+
+    await loadDashboard();
+
+    setText(
+      'scoreModalType',
+      'ประเภทขยะ: ' + type
+    );
+
+    setText(
+      'scoreModalPoints',
+      '+' + result.pointsEarned + ' คะแนน'
+    );
+
+    setText(
+      'scoreModalTotal',
+      'คะแนนสะสมทั้งหมด ' + result.totalPoints + ' คะแนน'
+    );
+
+    $('scoreModal').classList.remove('hidden');
+
+    stopCamera();
+
+  } catch (error) {
+    setText(
+      'depositStatus',
+      'บันทึกคะแนนไม่สำเร็จ: ' + error.message
+    );
+
+    depositPending = false;
+    commandSent = false;
+    currentPrediction = null;
+
+    stableLabel = '';
+    stableCount = 0;
+
+    setText('earned','+0');
+
+    if (webcam && !aiTimer) {
+      aiTimer = setInterval(predictFrame,350);
+    }
+
+  } finally {
+    recordingWaste = false;
+  }
+}
+
+/* =====================================================
+   RESET CURRENT ITEM
+   ===================================================== */
+
+function resetItemState() {
+  depositPending = false;
+  commandSent = false;
+  recordingWaste = false;
+
+  stableLabel = '';
+  stableCount = 0;
+  currentPrediction = null;
+
+  setText('earned','+0');
+}
+
+/* =====================================================
+   CONTINUE SCANNING
+   ===================================================== */
+
+$('continueScan').onclick = async () => {
+  $('scoreModal').classList.add('hidden');
+
+  resetItemState();
+
+  await startScanCamera();
+};
+
+/* =====================================================
+   FINISH ROUND
+   ===================================================== */
+
+$('endScan').onclick = () => {
+  $('scoreModal').classList.add('hidden');
+
+  finishRound();
+};
+
+$('finishRound').onclick = finishRound;
+
+function finishRound() {
+  stopCamera();
+
+  resetItemState();
+
+  const total = sessionItems.reduce(
+    (sum,item) => sum + item.points,
+    0
+  );
+
+  const cans = sessionItems.filter(
+    item => item.type === 'กระป๋อง'
+  ).length;
+
+  const bottles = sessionItems.filter(
+    item => item.type === 'ขวดพลาสติก'
+  ).length;
+
+  setText(
+    'summaryPoints',
+    total + ' คะแนน'
+  );
+
+  setText(
+    'summaryCount',
+    'สแกนสำเร็จ ' + sessionItems.length + ' ชิ้น'
+  );
+
+  $('summaryItems').innerHTML = `
+    <div>
+      กระป๋อง ${cans} ชิ้น × 1 คะแนน = ${cans} คะแนน
+    </div>
+    <div>
+      ขวดพลาสติก ${bottles} ชิ้น × 2 คะแนน = ${bottles * 2} คะแนน
+    </div>
+  `;
+
+  $('summaryModal').classList.remove('hidden');
+}
+
+/* =====================================================
+   BACK TO STUDENT ACCOUNT
+   ===================================================== */
+
+$('backToAccount').onclick = async () => {
+  $('summaryModal').classList.add('hidden');
+
+  sessionItems = [];
+
+  setText(
+    'roundSummary',
+    'ยังไม่มีขยะที่ยืนยันแล้ว'
+  );
+
+  $('finishRound').disabled = true;
+
+  try {
+    await loadDashboard();
+
+    document.querySelector('[data-tab="history"]').click();
+    document.querySelector('[data-tab="deposit"]').click();
+
+  } catch (error) {
+    alert(error.message);
+  }
+};
+
+/* =====================================================
+   LOGOUT
+   ===================================================== */
+
+$('logoutBtn').onclick = () => logout('student');
+$('adminLogout').onclick = () => logout('admin');
+
+async function logout(type) {
+  try {
+    await api(
+      type === 'student' ? 'studentLogout' : 'adminLogout',
+      {},
+      token
+    );
+  } catch (error) {}
+
+  token = '';
+  userType = '';
+
+  stopCamera();
+
+  if (serialReader) {
+    try {
+      await serialReader.cancel();
+    } catch (error) {}
+  }
+
+  if (serialWriter) {
+    try {
+      serialWriter.releaseLock();
+    } catch (error) {}
+  }
+
+  if (serialPort) {
+    try {
+      await serialPort.close();
+    } catch (error) {}
+  }
+
+  serialPort = null;
+  serialReader = null;
+  serialWriter = null;
+  serialBuffer = '';
+
+  resetItemState();
+
+  sessionItems = [];
+
+  $('appView').classList.add('hidden');
+  $('adminView').classList.add('hidden');
+  $('loginView').classList.remove('hidden');
+
+  $('pin').value = '';
+  $('adminPassword').value = '';
+}
+
+/* =====================================================
+   ADMIN DASHBOARD
+   ===================================================== */
+
+async function loadAdmin() {
+  const result = await api(
+    'adminDashboard',
+    {period:'all'},
+    token
+  );
+
+  if (!result.success) {
+    throw new Error(result.message);
+  }
+
+  setText('totalStudents',result.totalStudents);
+  setText('loginStudents',result.loginStudents);
+  setText('depositorStudents',result.depositorStudents);
+
+  await loadAdminStudents();
+  await loadAdminProducts();
+}
+
+/* =====================================================
+   ADMIN STUDENTS
+   ===================================================== */
+
+async function loadAdminStudents() {
+  const result = await api(
+    'adminListStudents',
+    {},
+    token
+  );
+
+  if (!result.success) {
+    throw new Error(result.message);
+  }
+
+  $('adminStudentRows').innerHTML =
+    (result.students || []).map(student => `
+      <tr>
+        <td>${esc(student.id)}</td>
+        <td>${esc(student.name)}</td>
+        <td>${esc(student.className)}</td>
+        <td>${esc(student.points)}</td>
+      </tr>
+    `).join('') ||
+    '<tr><td colspan="4">ไม่มีข้อมูล</td></tr>';
+}
+
+/* =====================================================
+   ADMIN PRODUCTS
+   ===================================================== */
+
+async function loadAdminProducts() {
+  const result = await api(
+    'getProducts',
+    {},
+    token
+  );
+
+  if (!result.success) {
+    throw new Error(result.message);
+  }
+
+  $('adminProductRows').innerHTML =
+    (result.products || []).map(product => `
+      <tr>
+        <td>${esc(product.id)}</td>
+        <td>${esc(product.name)}</td>
+        <td>${esc(product.points)}</td>
+        <td>${esc(product.stock)}</td>
+      </tr>
+    `).join('') ||
+    '<tr><td colspan="4">ไม่มีสินค้า</td></tr>';
+}
+
+/* =====================================================
+   ADMIN TABS
+   ===================================================== */
+
+document.querySelectorAll('[data-admin-tab]').forEach(button => {
+  button.onclick = () => {
+
+    document.querySelectorAll('[data-admin-tab]').forEach(item => {
+      item.classList.toggle('active',item === button);
+    });
+
+    ['overview','students','products'].forEach(key => {
+      const id =
+        'admin' +
+        key.charAt(0).toUpperCase() +
+        key.slice(1);
+
+      $(id).classList.toggle(
+        'hidden',
+        key !== button.dataset.adminTab
+      );
+    });
+  };
+});
+
+/* =====================================================
+   ADMIN REFRESH
+   ===================================================== */
+
+$('refreshAdmin').onclick = () => {
+  loadAdmin().catch(error => {
+    alert(error.message);
+  });
+};
+
+/* =====================================================
+   ADMIN RESET STUDENT PIN
+   ===================================================== */
+
+$('resetPinBtn').onclick = async () => {
+  try {
+    const studentId = $('resetStudentId').value.trim();
+    const newPin = $('resetStudentPin').value;
+
+    if (!/^\d{8}$/.test(studentId)) {
+      throw new Error('กรุณากรอกรหัสนักเรียน 8 หลัก');
+    }
+
+    if (!/^\d{6}$/.test(newPin)) {
+      throw new Error('กรุณากรอก PIN ใหม่ 6 หลัก');
+    }
+
+    const result = await api(
+      'adminResetStudentPin',
+      {
+        studentId,
+        newPin
+      },
+      token
+    );
+
+    if (!result.success) {
+      throw new Error(result.message);
+    }
+
+    setText('adminStudentMsg',result.message);
+
+    $('resetStudentPin').value = '';
+
+  } catch (error) {
+    setText('adminStudentMsg',error.message);
+  }
+};
+
+/* =====================================================
+   ADMIN SAVE PRODUCT
+   ===================================================== */
+
+$('saveProductBtn').onclick = async () => {
+  try {
+    const data = {
+      id:$('prodId').value.trim(),
+      name:$('prodName').value.trim(),
+      points:Number($('prodPoints').value),
+      stock:Number($('prodStock').value),
+      category:$('prodCategory').value,
+      description:$('prodDescription').value,
+      imageUrl:$('prodImage').value,
+      status:'active'
+    };
+
+    if (!data.id || !data.name) {
+      throw new Error('กรุณากรอกรหัสสินค้าและชื่อสินค้า');
+    }
+
+    if (
+      !Number.isFinite(data.points) ||
+      data.points < 0 ||
+      !Number.isFinite(data.stock) ||
+      data.stock < 0
+    ) {
+      throw new Error('กรุณาตรวจสอบคะแนนและจำนวนสต็อก');
+    }
+
+    const result = await api(
+      'adminSaveProduct',
+      data,
+      token
+    );
+
+    if (!result.success) {
+      throw new Error(result.message);
+    }
+
+    setText('adminProductMsg',result.message);
+
+    await loadAdminProducts();
+
+  } catch (error) {
+    setText('adminProductMsg',error.message);
+  }
+};
+
+</script>
+</body>
+</html>
