@@ -23,6 +23,7 @@ let stableFrames = 0;
 let awaitingClear = false;
 let clearFrames = 0;
 let awaitingClose = false;
+let readyPopupTimer = 0;
 
 const setMessage = (message) => { $('#message').textContent = message; };
 const setBoardStatus = (connected) => {
@@ -31,6 +32,14 @@ const setBoardStatus = (connected) => {
   status.innerHTML = connected ? '<i></i> micro:bit เชื่อมต่อแล้ว' : '<i></i> micro:bit ยังไม่เชื่อมต่อ';
 };
 const getWastePoints = (label) => label === 'ขวดน้ำ' ? 2 : label === 'กระป๋อง' ? 1 : 0;
+
+function showReadyPopup(title, message) {
+  window.clearTimeout(readyPopupTimer);
+  $('#result-title').textContent = title;
+  $('#result-copy').textContent = message;
+  $('#result-modal').hidden = false;
+  readyPopupTimer = window.setTimeout(() => { $('#result-modal').hidden = true; }, 2500);
+}
 
 function extractStudentId(rawValue) {
   const text = String(rawValue || '').trim();
@@ -79,6 +88,7 @@ async function classifyFrame() {
       setMessage('พร้อมสแกนขยะชิ้นถัดไป');
     } else {
       setMessage(awaitingClose ? 'รายการรับรู้แล้ว รอ micro:bit ปิดฝาถังขยะ' : 'บันทึกรายการแล้ว นำขยะออกจากกรอบเพื่อเริ่มรายการถัดไป');
+      if (!awaitingClose) showReadyPopup('พร้อมสแกนครั้งถัดไป', 'นำขยะชิ้นถัดไปมาวางหน้ากล้องได้เลย');
     }
     return;
   }
@@ -264,7 +274,12 @@ async function readBoardMessages() {
           await confirmWasteDetected();
         } else if (line.trim() === 'CLOSED') {
           awaitingClose = false;
-          if (awaitingClear) setMessage('ฝาปิดแล้ว นำขยะออกจากกรอบเพื่อเริ่มรายการถัดไป');
+          if (awaitingClear) {
+            setMessage('ฝาปิดแล้ว นำขยะออกจากกรอบเพื่อเริ่มรายการถัดไป');
+            $('#result-title').textContent = 'ฝาถังปิดแล้ว';
+            $('#result-copy').textContent = 'นำขยะออกจากกรอบกล้อง แล้วระบบจะแจ้งเมื่อพร้อมสแกนครั้งถัดไป';
+            $('#result-modal').hidden = false;
+          }
         } else if (line.trim() === 'BUSY') {
           awaitingClose = true;
           pendingWaste = null;
@@ -278,9 +293,10 @@ async function readBoardMessages() {
           requestBusy = false;
           awaitingClear = true;
           clearFrames = 0;
-          $('#result-title').textContent = 'หมดเวลารอการยืนยัน';
-          $('#result-copy').textContent = 'ไม่ได้กดปุ่ม A จึงยังไม่มีการบันทึกแต้ม';
-          setMessage('หมดเวลารอปุ่ม A แล้ว ยังไม่ได้เพิ่มแต้ม');
+          $('#result-title').textContent = 'หมดเวลารอตรวจพบขยะ';
+          $('#result-copy').textContent = 'ยังไม่มีการบันทึกแต้ม นำขยะออกจากกรอบแล้วเตรียมสแกนรายการถัดไป';
+          $('#result-modal').hidden = false;
+          setMessage('หมดเวลารอตรวจพบขยะ ยังไม่ได้เพิ่มแต้ม');
         }
       }
     }
