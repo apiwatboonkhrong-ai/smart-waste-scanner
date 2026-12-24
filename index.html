@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f2e9">
+<title>Smart Waste Point | Student</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/html5-qrcode"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+<style>
+:root{--bg:#f7f3eb;--paper:#fffdf8;--ink:#343c35;--muted:#7c867d;--green:#66866d;--green2:#e7efe5;--line:#e8e3d9;--peach:#f5e5d8;--yellow:#f4edcf;--red:#a85b52;--shadow:0 12px 35px rgba(66,74,62,.07)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:'Anuphan',sans-serif}button,input{font:inherit}button{border:0;cursor:pointer}.hidden{display:none!important}.wrap{width:min(1120px,calc(100% - 32px));margin:auto}.topbar{padding:18px 0;border-bottom:1px solid var(--line);background:rgba(255,253,248,.78)}.toprow{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:700;letter-spacing:.3px;color:#55745c}.brand small{display:block;color:var(--muted);font-weight:400;font-size:12px}.pill{background:var(--green2);color:#52735a;padding:7px 12px;border-radius:999px;font-size:12px}.hero{padding:30px 0 18px}.eyebrow{font-size:12px;color:var(--green);font-weight:700;letter-spacing:1px}.hero h1{font-size:clamp(25px,4vw,36px);margin:6px 0}.sub{color:var(--muted);margin:0}.card{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:var(--shadow)}.login-card{max-width:520px;margin:24px auto 60px}.section-title{font-size:19px;font-weight:700;margin:0 0 5px}.hint{color:var(--muted);font-size:13px;line-height:1.7}.field{margin:14px 0}.field label{display:block;font-size:13px;font-weight:600;margin-bottom:7px}.field input{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:16px;outline:none}.field input:focus{border-color:var(--green)}.btn{padding:12px 17px;border-radius:12px;background:var(--green);color:white;font-weight:600;transition:.15s}.btn:hover{filter:brightness(.96)}.btn:disabled{opacity:.45;cursor:not-allowed}.btn.secondary{background:var(--green2);color:#4d6d54}.btn.soft{background:var(--peach);color:#805e49}.btn.ghost{background:#f1eee7;color:#59645b}.btn.danger{background:#f7e8e5;color:var(--red)}.btn.full{width:100%}.btn.small{padding:8px 11px;font-size:13px}.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}.message{padding:11px 13px;border-radius:12px;background:#f3f0e9;color:var(--muted);font-size:13px;line-height:1.6;margin:12px 0}.message.success{background:#eaf2e8;color:#4c7353}.message.error{background:#f8e9e6;color:#a04f47}.message.warn{background:#f7f0d9;color:#816d32}.dashboard{padding:26px 0 60px}.welcome{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px}.welcome h2{margin:3px 0;font-size:25px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}.stat{background:var(--paper);border:1px solid var(--line);border-radius:17px;padding:17px}.stat span{font-size:12px;color:var(--muted)}.stat strong{display:block;font-size:25px;margin-top:3px}.tabs{display:flex;gap:8px;overflow:auto;padding:5px 0 14px}.tab{white-space:nowrap;padding:10px 15px;border-radius:999px;background:#eeebe3;color:#687269;font-weight:600}.tab.active{background:var(--green);color:white}.panel{display:none}.panel.active{display:block}.grid2{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}.camera-box{background:#f0eee7;border-radius:15px;min-height:210px;display:flex;align-items:center;justify-content:center;overflow:hidden;margin:13px 0}.camera-box video,.camera-box canvas{width:100%;height:auto;max-height:390px;object-fit:contain}.camera-placeholder{padding:30px;text-align:center;color:var(--muted)}.statusline{font-size:13px;color:var(--muted);margin:8px 0}.result{padding:16px;border-radius:15px;background:var(--green2);margin:12px 0}.result strong{font-size:24px;color:#4d7254}.result .score{font-size:13px;color:#64806a}.products{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-top:15px}.product{border:1px solid var(--line);border-radius:15px;padding:14px;background:#fff}.product .emoji{height:80px;border-radius:11px;background:#f5f1e8;display:grid;place-items:center;font-size:36px;margin-bottom:10px}.product h4{margin:0 0 5px}.product p{font-size:12px;color:var(--muted);min-height:35px;margin:0 0 8px}.product .price{font-weight:700;color:#55745c}.qtyrow{display:flex;align-items:center;gap:8px;margin-top:10px}.qtyrow input{width:55px;padding:7px;border:1px solid var(--line);border-radius:8px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px;min-width:500px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}.empty{text-align:center;padding:25px;color:var(--muted);font-size:13px}.serial{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.dot{width:9px;height:9px;border-radius:50%;background:#c8c6be;display:inline-block}.dot.on{background:#5d9867}.footer{text-align:center;color:#9a9e95;font-size:12px;padding:25px 0 35px}#qrReader{width:100%;max-width:360px;margin:12px auto}#qrReader video{border-radius:12px}.cartbar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#f2efe7;border-radius:14px;padding:13px;margin-top:15px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.products{grid-template-columns:repeat(2,1fr)}.welcome{align-items:flex-start;flex-direction:column}.card{padding:17px}.hero{padding-top:23px}}@media(max-width:420px){.products{grid-template-columns:1fr 1fr}.stats{gap:8px}.stat{padding:13px}.stat strong{font-size:21px}}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="wrap toprow"><div class="brand">♻ SMART WASTE POINT<small>ระบบคัดแยกขยะอัจฉริยะ</small></div><span class="pill">STUDENT PORTAL</span></div></header>
+<main class="wrap">
+<section id="loginView">
+ <div class="hero"><div class="eyebrow">WELCOME STUDENT</div><h1>แยกขยะง่าย ๆ สะสมคะแนนได้ทุกวัน</h1><p class="sub">เปลี่ยนขยะให้เป็นคะแนน แล้วนำคะแนนไปแลกของรางวัล</p></div>
+ <div class="card login-card">
+  <h2 class="section-title">เข้าสู่ระบบนักเรียน</h2><p class="hint">สแกน QR Code บัตรนักเรียน หรือกรอกรหัสนักเรียน 8 หลัก จากนั้นกรอก PIN 6 หลัก</p>
+  <div id="qrReader"></div><div class="actions"><button class="btn secondary" id="startQr">เปิดกล้องสแกน QR</button><button class="btn ghost" id="stopQr" disabled>ปิดกล้อง</button></div>
+  <div class="field"><label for="studentId">รหัสนักเรียน 8 หลัก</label><input id="studentId" inputmode="numeric" maxlength="8" placeholder="กรอกรหัสนักเรียน"></div>
+  <div class="field"><label for="pin">PIN 6 หลัก</label><input id="pin" type="password" inputmode="numeric" maxlength="6" placeholder="กรอก PIN" autocomplete="current-password"></div>
+  <button class="btn full" id="loginBtn">เข้าสู่ระบบ</button><div id="loginMessage" class="message">หากยังไม่มี PIN กรุณาติดต่อผู้ดูแลระบบ</div>
+ </div>
+</section>
+<section id="appView" class="dashboard hidden">
+ <div class="welcome"><div><div class="eyebrow">STUDENT DASHBOARD</div><h2>สวัสดี <span id="studentName">นักเรียน</span> 👋</h2><div class="hint"><span id="studentClass">-</span> · รหัส <span id="studentCode">-</span></div></div><button class="btn ghost small" id="logoutBtn">ออกจากระบบ</button></div>
+ <div class="stats"><div class="stat"><span>คะแนนสะสมของฉัน</span><strong><span id="pointsTotal">0</span> <small style="font-size:13px">แต้ม</small></strong></div><div class="stat"><span>กระป๋อง</span><strong>+1 <small style="font-size:13px">แต้ม</small></strong></div><div class="stat"><span>ขวดพลาสติก</span><strong>+2 <small style="font-size:13px">แต้ม</small></strong></div></div>
+ <nav class="tabs"><button class="tab active" data-tab="wastePanel">♻ ทิ้งขยะ</button><button class="tab" data-tab="shopPanel">🎁 แลกสินค้า</button><button class="tab" data-tab="historyPanel">📋 ประวัติ</button><button class="tab" data-tab="pinPanel">🔐 เปลี่ยน PIN</button></nav>
+ <section id="wastePanel" class="panel active">
+  <div class="grid2">
+   <div class="card"><h3 class="section-title">1. ตรวจจับประเภทขยะด้วย AI</h3><p class="hint">เปิดกล้องและนำขยะมาไว้ในกรอบภาพ ระบบจะตรวจจับเมื่อผลลัพธ์คงที่และมีความมั่นใจอย่างน้อย 85%</p><div id="aiCamera" class="camera-box"><div class="camera-placeholder">📷<br>ยังไม่ได้เปิดกล้อง AI</div></div><div id="aiStatus" class="statusline">สถานะ: ยังไม่ได้เริ่ม AI</div><div id="aiResult" class="result hidden"><div class="hint">ผลการจำแนกขยะ</div><strong id="wasteName">-</strong><div class="score" id="wasteConfidence">-</div></div><div class="actions"><button class="btn" id="startAi">เปิดกล้อง AI</button><button class="btn ghost" id="stopAi" disabled>ปิดกล้อง</button><button class="btn soft" id="resetAi">ตรวจจับใหม่</button></div></div>
+   <div class="card"><h3 class="section-title">2. ยืนยันการทิ้งขยะ</h3><p class="hint">เชื่อมต่อ micro:bit ผ่าน USB ก่อนนำขยะไปทิ้ง ระบบจะให้คะแนนหลังได้รับข้อความยืนยันจาก micro:bit เท่านั้น</p><div class="serial"><span class="dot" id="serialDot"></span><span id="serialStatus" class="statusline">ยังไม่ได้เชื่อมต่อ micro:bit</span></div><div class="actions"><button class="btn secondary" id="connectSerial">เชื่อมต่อ micro:bit USB</button><button class="btn ghost" id="disconnectSerial" disabled>ยกเลิกการเชื่อมต่อ</button></div><div class="message" id="depositMessage">รอผลการตรวจจับจาก AI</div><div class="result"><div class="hint">คะแนนที่จะได้รับ</div><strong id="earnedPoints">+0</strong> <span class="hint">คะแนน</span></div><button class="btn full" id="depositBtn" disabled>ยืนยันการทิ้งขยะ</button><p class="hint">หมายเหตุ: ต้องใช้ Google Chrome หรือ Microsoft Edge บนคอมพิวเตอร์ และอนุญาตการเชื่อมต่อพอร์ต USB</p></div>
+  </div>
+ </section>
+ <section id="shopPanel" class="panel"><div class="card"><h3 class="section-title">ร้านแลกของรางวัล 🎁</h3><p class="hint">เลือกสินค้าที่ต้องการแลก ระบบจะหักคะแนนและตัดสต็อกเมื่อยืนยันรายการ</p><div id="productMessage" class="message">กำลังโหลดสินค้า...</div><div id="productsGrid" class="products"></div><div class="cartbar"><div><b>รวม <span id="cartCount">0</span> ชิ้น</b><div class="hint">ใช้ <b id="cartPoints">0</b> คะแนน</div></div><button class="btn" id="checkoutBtn" disabled>ยืนยันแลกสินค้า</button></div></div></section>
+ <section id="historyPanel" class="panel"><div class="grid2"><div class="card"><h3 class="section-title">ประวัติการทิ้งขยะ</h3><div class="tablewrap"><table><thead><tr><th>วันที่</th><th>ประเภท</th><th>คะแนน</th><th>สถานะ</th></tr></thead><tbody id="wasteHistoryBody"></tbody></table></div></div><div class="card"><h3 class="section-title">ประวัติการแลกสินค้า</h3><div class="tablewrap"><table><thead><tr><th>วันที่</th><th>สินค้า</th><th>จำนวน</th><th>คะแนน</th></tr></thead><tbody id="redeemHistoryBody"></tbody></table></div></div></div></section>
+ <section id="pinPanel" class="panel"><div class="card" style="max-width:520px"><h3 class="section-title">เปลี่ยน PIN 🔐</h3><p class="hint">ตั้ง PIN ใหม่เป็นตัวเลข 6 หลัก</p><div class="field"><label for="oldPin">PIN ปัจจุบัน</label><input id="oldPin" type="password" inputmode="numeric" maxlength="6"></div><div class="field"><label for="newPin">PIN ใหม่</label><input id="newPin" type="password" inputmode="numeric" maxlength="6"></div><button class="btn" id="changePinBtn">บันทึก PIN ใหม่</button><div id="pinMessage" class="message">อย่าเปิดเผย PIN ให้ผู้อื่นทราบ</div></div></section>
+</section>
+<div class="footer">SMART WASTE POINT · แยกขยะวันนี้ เพื่อสิ่งแวดล้อมที่ดีขึ้น</div>
+</main>
+<iframe name="swpApiFrame" id="swpApiFrame" class="hidden"></iframe>
+<form id="apiForm" method="POST" target="swpApiFrame" class="hidden"><input name="payload" id="apiPayload"></form>
+<script>
+'use strict';
+// ===== CONFIG =====
+const API_URL = 'https://script.google.com/macros/s/AKfycbzDgZ4KDUayOj9njtNo1E_SwAHLmXXYOoCAZX4UcM5rAkg48WleiQlYNKjOgBJVsiye/exec';
+const MODEL_URL = 'https://teachablemachine.withgoogle.com/models/pkRs7qabu/';
+const CONFIDENCE_THRESHOLD = 0.85;
+const REQUIRED_STABLE_FRAMES = 4;
+const API_ORIGIN = location.origin;
+let sessionToken = '', currentStudent = null, qrScanner = null;
+let model = null, aiStream = null, aiRunning = false, stableLabel = '', stableFrames = 0, detectedWaste = null, detectedConfidence = 0;
+let serialPort = null, serialReader = null, serialWriter = null, serialReadTask = null, serialBuffer = '', pendingDeposit = null;
+let products = [], cart = {};
+const $ = id => document.getElementById(id);
+
+// ===== API TRANSPORT: hidden iframe POST + postMessage (Backend V3) =====
+function apiCall(action, data = {}, timeoutMs = 25000) {
+ return new Promise((resolve,reject)=>{
+  const frame = $('swpApiFrame');
+  const onMessage = event => {
+   if(event.source !== frame.contentWindow) return;
+   const msg = event.data;
+   if(!msg || msg.channel !== 'SMART_WASTE_POINT_API') return;
+   cleanup(); resolve(msg.result);
+  };
+  const timer = setTimeout(()=>{cleanup();reject(new Error('ระบบไม่ตอบกลับ กรุณาตรวจสอบอินเทอร์เน็ตและ URL ของ Web App'));},timeoutMs);
+  function cleanup(){window.removeEventListener('message',onMessage);clearTimeout(timer);}
+  window.addEventListener('message',onMessage);
+  $('apiPayload').value = JSON.stringify({action,data,sessionToken,origin:API_ORIGIN});
+  $('apiForm').action = API_URL;
+  $('apiForm').submit();
+ });
+}
+function showMessage(id,text,type=''){const el=$(id);el.textContent=text;el.className='message'+(type?' '+type:'');}
+function setPoints(n){$('pointsTotal').textContent=Number(n||0).toLocaleString('th-TH');}
+function switchTab(id){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===id));if(id==='shopPanel')loadProducts();if(id==='historyPanel')refreshDashboard();}
+
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
+
+// ===== QR LOGIN =====
+$('startQr').addEventListener('click',async()=>{
+ try{if(!qrScanner)qrScanner=new Html5Qrcode('qrReader');$('startQr').disabled=true;$('stopQr').disabled=false;
+  await qrScanner.start({facingMode:'environment'},{fps:10,qrbox:{width:240,height:240}},decoded=>{
+   const id=String(decoded).trim().replace(/\D/g,'');if(/^\d{8}$/.test(id)){$('studentId').value=id;stopQr();$('pin').focus();showMessage('loginMessage','อ่าน QR Code สำเร็จ กรุณากรอก PIN 6 หลัก','success');}
+  },()=>{});
+ }catch(e){$('startQr').disabled=false;$('stopQr').disabled=true;showMessage('loginMessage','เปิดกล้องไม่ได้: '+e.message,'error');}
+});
+async function stopQr(){if(qrScanner){try{if(qrScanner.isScanning)await qrScanner.stop();}catch(e){} }$('startQr').disabled=false;$('stopQr').disabled=true;}
+$('stopQr').addEventListener('click',stopQr);
+$('loginBtn').addEventListener('click',login);
+$('pin').addEventListener('keydown',e=>{if(e.key==='Enter')login();});
+async function login(){
+ const studentId=$('studentId').value.trim(),pin=$('pin').value.trim();
+ if(!/^\d{8}$/.test(studentId)){showMessage('loginMessage','กรุณากรอกรหัสนักเรียน 8 หลัก','error');return;}
+ if(!/^\d{6}$/.test(pin)){showMessage('loginMessage','กรุณากรอก PIN 6 หลัก','error');return;}
+ $('loginBtn').disabled=true;showMessage('loginMessage','กำลังตรวจสอบข้อมูล...');
+ try{const r=await apiCall('studentLogin',{studentId,pin});if(!r.success)throw new Error(r.message||'เข้าสู่ระบบไม่สำเร็จ');sessionToken=r.token;currentStudent=r.student;showApp();await refreshDashboard();if(r.mustChangePin){switchTab('pinPanel');showMessage('pinMessage','เพื่อความปลอดภัย กรุณาเปลี่ยน PIN ก่อนใช้งาน','warn');}}
+ catch(e){showMessage('loginMessage',e.message,'error');}finally{$('loginBtn').disabled=false;}
+}
+function showApp(){$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');$('studentName').textContent=currentStudent.name;$('studentClass').textContent=currentStudent.className||'ไม่ระบุชั้น';$('studentCode').textContent=currentStudent.id;setPoints(currentStudent.points);}
+
+// ===== STUDENT DASHBOARD / HISTORY =====
+async function refreshDashboard(){if(!sessionToken)return;try{const r=await apiCall('studentDashboard');if(!r.success)throw new Error(r.message||'โหลดข้อมูลไม่สำเร็จ');currentStudent=r.student;$('studentName').textContent=r.student.name;$('studentClass').textContent=r.student.className||'ไม่ระบุชั้น';$('studentCode').textContent=r.student.id;setPoints(r.student.points);renderHistory('wasteHistoryBody',r.wasteHistory||[],false);renderHistory('redeemHistoryBody',r.redeemHistory||[],true);}catch(e){if(/Session|เข้าสู่ระบบ/.test(e.message)){showMessage('loginMessage','Session หมดอายุ กรุณาเข้าสู่ระบบใหม่','error');}else console.error(e);}}
+function safeText(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function renderHistory(id,rows,isRedeem){const body=$(id);if(!rows.length){body.innerHTML='<tr><td colspan="4" class="empty">ยังไม่มีประวัติ</td></tr>';return;}body.innerHTML=rows.map(r=>`<tr><td>${safeText(r.timestamp||'-')}</td><td>${safeText(r.name||r.type||'-')}</td>${isRedeem?`<td>${Number(r.quantity||0)}</td>`:''}<td>${Number(r.points||0)}</td>${isRedeem?'':'<td>'+safeText(r.status||'-')+'</td>'}</tr>`).join('');}
+
+// ===== AI CAMERA =====
+$('startAi').addEventListener('click',startAi);
+$('stopAi').addEventListener('click',stopAi);
+$('resetAi').addEventListener('click',()=>{detectedWaste=null;detectedConfidence=0;stableLabel='';stableFrames=0;$('aiResult').classList.add('hidden');$('depositBtn').disabled=true;$('earnedPoints').textContent='+0';showMessage('depositMessage','รอผลการตรวจจับจาก AI');$('aiStatus').textContent='สถานะ: พร้อมตรวจจับใหม่';});
+async function startAi(){
+ try{
+  if(!model){$('aiStatus').textContent='กำลังโหลดโมเดล AI...';model=await tmImage.load(MODEL_URL+'model.json',MODEL_URL+'metadata.json');}
+  aiStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
+  const box=$('aiCamera');box.innerHTML='';const video=document.createElement('video');video.autoplay=true;video.playsInline=true;video.muted=true;video.srcObject=aiStream;box.appendChild(video);await video.play();
+  aiRunning=true;$('startAi').disabled=true;$('stopAi').disabled=false;$('aiStatus').textContent='สถานะ: กำลังตรวจจับขยะ...';runPrediction(video);
+ }catch(e){$('aiStatus').textContent='เปิดกล้อง/โมเดลไม่สำเร็จ';showMessage('depositMessage','ไม่สามารถเปิดกล้อง AI ได้: '+e.message,'error');stopAi();}
+}
+async function runPrediction(video){while(aiRunning){try{const predictions=await model.predict(video);predictions.sort((a,b)=>b.probability-a.probability);const top=predictions[0];const mapped=mapWasteLabel(top.className);if(mapped&&top.probability>=CONFIDENCE_THRESHOLD){if(stableLabel===mapped)stableFrames++;else{stableLabel=mapped;stableFrames=1;}$('aiStatus').textContent=`สถานะ: พบ${mapped} (${(top.probability*100).toFixed(1)}%) · ยืนยัน ${stableFrames}/${REQUIRED_STABLE_FRAMES}`;if(stableFrames>=REQUIRED_STABLE_FRAMES){detectedWaste=mapped;detectedConfidence=top.probability;showAiResult();}}else{stableLabel='';stableFrames=0;$('aiStatus').textContent='สถานะ: กำลังค้นหาขยะที่มั่นใจอย่างน้อย 85%';}}catch(e){console.error(e);$('aiStatus').textContent='เกิดข้อผิดพลาดในการประมวลผล AI';}await new Promise(r=>setTimeout(r,250));}}
+function mapWasteLabel(label){const s=String(label).toLowerCase();if(/can|กระป๋อง|aluminium|aluminum/.test(s))return'กระป๋อง';if(/bottle|ขวด|plastic/.test(s))return'ขวดน้ำ';return null;}
+function showAiResult(){const pts=detectedWaste==='กระป๋อง'?1:2;$('aiResult').classList.remove('hidden');$('wasteName').textContent=detectedWaste;$('wasteConfidence').textContent='ความมั่นใจ '+(detectedConfidence*100).toFixed(1)+'%';$('earnedPoints').textContent='+'+pts;$('depositBtn').disabled=!(serialPort&&serialWriter);showMessage('depositMessage',$('depositBtn').disabled?'AI ตรวจพบแล้ว กรุณาเชื่อมต่อ micro:bit ผ่าน USB':'AI ตรวจพบแล้ว พร้อมยืนยันการทิ้ง','success');}
+async function stopAi(){aiRunning=false;if(aiStream){aiStream.getTracks().forEach(t=>t.stop());aiStream=null;}$('startAi').disabled=false;$('stopAi').disabled=true;if(!$('aiResult').classList.contains('hidden'))return;$('aiCamera').innerHTML='<div class="camera-placeholder">📷<br>กล้อง AI ถูกปิดแล้ว</div>';}
+
+// ===== MICRO:BIT WEB SERIAL =====
+$('connectSerial').addEventListener('click',connectSerial);
+$('disconnectSerial').addEventListener('click',disconnectSerial);
+async function connectSerial(){if(!('serial'in navigator)){showMessage('depositMessage','เบราว์เซอร์นี้ไม่รองรับ Web Serial กรุณาใช้ Chrome หรือ Edge บนคอมพิวเตอร์','error');return;}
+ try{serialPort=await navigator.serial.requestPort();await serialPort.open({baudRate:115200});const encoder=new TextEncoderStream();encoder.readable.pipeTo(serialPort.writable);serialWriter=encoder.writable.getWriter();$('serialDot').classList.add('on');$('serialStatus').textContent='เชื่อมต่อ micro:bit แล้ว';$('connectSerial').disabled=true;$('disconnectSerial').disabled=false;$('depositBtn').disabled=!detectedWaste;showMessage('depositMessage',detectedWaste?'เชื่อมต่อแล้ว พร้อมยืนยันการทิ้ง':'เชื่อมต่อแล้ว รอผล AI','success');serialReadTask=readSerial();}
+ catch(e){showMessage('depositMessage','เชื่อมต่อ micro:bit ไม่สำเร็จ: '+e.message,'error');serialPort=null;serialWriter=null;}}
+async function readSerial(){try{const decoder=new TextDecoderStream();serialPort.readable.pipeTo(decoder.writable);serialReader=decoder.readable.getReader();while(true){const {value,done}=await serialReader.read();if(done)break;serialBuffer+=value;const lines=serialBuffer.split(/\r?\n/);serialBuffer=lines.pop()||'';for(const line of lines)handleSerialLine(line.trim());}}catch(e){if(serialPort)console.warn('Serial read ended',e);}}
+function handleSerialLine(line){if(!line)return;$('serialStatus').textContent='micro:bit: '+line;if(line.startsWith('DEPOSITED:')){const kind=line.split(':')[1].trim();if(pendingDeposit&&kind===pendingDeposit.hardwareType){completeDeposit();}else if(pendingDeposit){pendingDeposit=null;showMessage('depositMessage','micro:bit ตอบกลับไม่ตรงกับประเภทขยะ กรุณาตรวจสอบแล้วลองใหม่','error');}}}
+async function disconnectSerial(){try{if(serialReader){await serialReader.cancel();serialReader.releaseLock();serialReader=null;}if(serialWriter){await serialWriter.close();serialWriter=null;}if(serialPort){await serialPort.close();serialPort=null;}}catch(e){console.warn(e);} $('serialDot').classList.remove('on');$('serialStatus').textContent='ยังไม่ได้เชื่อมต่อ micro:bit';$('connectSerial').disabled=false;$('disconnectSerial').disabled=true;$('depositBtn').disabled=true;}
+$('depositBtn').addEventListener('click',beginDeposit);
+async function beginDeposit(){if(!detectedWaste||!serialWriter||pendingDeposit)return;const hardwareType=detectedWaste==='กระป๋อง'?'CAN':'BOTTLE';const requestId='SWP-'+Date.now()+'-'+Math.random().toString(36).slice(2,9);pendingDeposit={hardwareType,wasteType:detectedWaste,confidence:detectedConfidence,requestId};$('depositBtn').disabled=true;showMessage('depositMessage','กำลังส่งคำสั่งไปยัง micro:bit กรุณานำขยะเข้าช่องรับขยะ','warn');try{await serialWriter.write(hardwareType+'\n');}catch(e){pendingDeposit=null;$('depositBtn').disabled=false;showMessage('depositMessage','ส่งคำสั่งไม่สำเร็จ: '+e.message,'error');}}
+async function completeDeposit(){const p=pendingDeposit;if(!p)return;pendingDeposit=null;showMessage('depositMessage','เซนเซอร์ยืนยันแล้ว กำลังบันทึกคะแนน...','warn');try{const r=await apiCall('recordWaste',{wasteType:p.wasteType,confidence:p.confidence,requestId:p.requestId,hardwareConfirmed:true});if(!r.success)throw new Error(r.message||'บันทึกคะแนนไม่สำเร็จ');setPoints(r.totalPoints);if(currentStudent)currentStudent.points=r.totalPoints;showMessage('depositMessage',`บันทึกสำเร็จ! ได้รับ ${r.pointsEarned} คะแนน`,'success');$('aiStatus').textContent='สถานะ: บันทึกขยะสำเร็จ';detectedWaste=null;$('aiResult').classList.add('hidden');$('earnedPoints').textContent='+0';$('depositBtn').disabled=true;await refreshDashboard();}catch(e){showMessage('depositMessage','เซนเซอร์ยืนยันแล้ว แต่บันทึกไม่สำเร็จ: '+e.message,'error');$('depositBtn').disabled=!serialWriter;}}
+
+// ===== SHOP / REDEEM =====
+async function loadProducts(){try{const r=await apiCall('getProducts');if(!r.success)throw new Error(r.message||'โหลดสินค้าไม่สำเร็จ');products=r.products||[];renderProducts();showMessage('productMessage',products.length?'เลือกสินค้าและจำนวนที่ต้องการแลก':'ขณะนี้ยังไม่มีสินค้าในร้าน',products.length?'success':'');}catch(e){showMessage('productMessage',e.message,'error');}}
+function renderProducts(){const grid=$('productsGrid');if(!products.length){grid.innerHTML='';updateCart();return;}grid.innerHTML=products.map(p=>{const q=Number(cart[p.id]||0);const emoji=/ปากกา/.test(p.name)?'🖊️':/ดินสอ/.test(p.name)?'✏️':/ยางลบ/.test(p.name)?'🧽':/ไม้บรรทัด/.test(p.name)?'📏':/สมุด/.test(p.name)?'📓':'🎁';return `<article class="product"><div class="emoji">${p.imageUrl?`<img src="${safeText(p.imageUrl)}" alt="${safeText(p.name)}" style="max-width:100%;max-height:75px;object-fit:contain">`:emoji}</div><h4>${safeText(p.name)}</h4><p>${safeText(p.description||p.category||'ของรางวัล')}</p><div class="price">${Number(p.points)} คะแนน</div><div class="hint">คงเหลือ ${Number(p.stock)}</div><div class="qtyrow"><label class="hint" for="qty-${safeText(p.id)}">จำนวน</label><input id="qty-${safeText(p.id)}" type="number" min="0" max="${Math.min(20,Number(p.stock))}" value="${q}" onchange="setCart('${safeText(p.id)}',this.value)"></div></article>`;}).join('');updateCart();}
+function setCart(id,value){const p=products.find(x=>x.id===id);let q=Math.max(0,Math.min(Number(p?.stock||0),20,parseInt(value,10)||0));if(q)cart[id]=q;else delete cart[id];updateCart();}
+function updateCart(){let count=0,points=0;products.forEach(p=>{const q=Number(cart[p.id]||0);count+=q;points+=q*Number(p.points||0);});$('cartCount').textContent=count;$('cartPoints').textContent=points;$('checkoutBtn').disabled=count===0||points>Number(currentStudent?.points||0);}
+$('checkoutBtn').addEventListener('click',async()=>{const items=Object.keys(cart).map(id=>({id,quantity:cart[id]}));if(!items.length)return;if(!confirm('ยืนยันแลกสินค้าตามรายการนี้หรือไม่?'))return;$('checkoutBtn').disabled=true;try{const r=await apiCall('checkout',{items});if(!r.success)throw new Error(r.message||'แลกสินค้าไม่สำเร็จ');cart={};showMessage('productMessage',`แลกสินค้าสำเร็จ ใช้ ${r.pointsSpent} คะแนน คงเหลือ ${r.remainingPoints} คะแนน`,'success');setPoints(r.remainingPoints);if(currentStudent)currentStudent.points=r.remainingPoints;await loadProducts();await refreshDashboard();}catch(e){showMessage('productMessage',e.message,'error');updateCart();}});
+
+// ===== CHANGE PIN / LOGOUT =====
+$('changePinBtn').addEventListener('click',async()=>{const oldPin=$('oldPin').value.trim(),newPin=$('newPin').value.trim();if(!/^\d{6}$/.test(oldPin)||!/^\d{6}$/.test(newPin)){showMessage('pinMessage','PIN ทั้งสองช่องต้องเป็นตัวเลข 6 หลัก','error');return;}if(oldPin===newPin){showMessage('pinMessage','PIN ใหม่ต้องไม่ซ้ำ PIN เดิม','error');return;}$('changePinBtn').disabled=true;try{const r=await apiCall('changeStudentPin',{oldPin,newPin});if(!r.success)throw new Error(r.message||'เปลี่ยน PIN ไม่สำเร็จ');$('oldPin').value='';$('newPin').value='';showMessage('pinMessage',r.message,'success');}catch(e){showMessage('pinMessage',e.message,'error');}finally{$('changePinBtn').disabled=false;}});
+$('logoutBtn').addEventListener('click',async()=>{if(!confirm('ต้องการออกจากระบบหรือไม่?'))return;try{await stopAi();await disconnectSerial();await stopQr();await apiCall('studentLogout');}catch(e){console.warn(e);}sessionToken='';currentStudent=null;cart={};$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');$('pin').value='';showMessage('loginMessage','ออกจากระบบแล้ว','success');});
+
+// Browser compatibility notice
+if(!navigator.mediaDevices?.getUserMedia){showMessage('loginMessage','การใช้กล้องต้องเปิดเว็บไซต์ผ่าน HTTPS และอนุญาตการใช้กล้อง','warn');}
+</script>
+</body>
+</html>
