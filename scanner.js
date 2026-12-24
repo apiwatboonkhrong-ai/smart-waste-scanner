@@ -20,6 +20,10 @@ let pendingWaste = null;
 let requestBusy = false;
 let stableLabel = '';
 let stableFrames = 0;
+let unknownShown = false;
+let invalidQrShown = false;
+let qrStartedAt = 0;
+let qrNoReadShown = false;
 let awaitingClear = false;
 let clearFrames = 0;
 let awaitingClose = false;
@@ -60,6 +64,18 @@ function showStatusPopup(eyebrow, title, message, loading = false) {
   $('#result-copy').textContent = message;
   $('#session-count').hidden = !pendingWaste;
   $('#session-count').textContent = pendingWaste ? `ตรวจพบ ${pendingWaste.quantity || 0} ชิ้น` : '';
+  $('#result-modal').hidden = false;
+}
+
+function showUnknownPopup(title, message) {
+  window.clearTimeout(readyPopupTimer);
+  $('#result-eyebrow').textContent = 'ไม่สามารถยืนยันผลได้';
+  $('#result-icon').textContent = '?';
+  $('#result-icon').classList.remove('loading');
+  $('#close-modal').hidden = false;
+  $('#result-title').textContent = title;
+  $('#result-copy').textContent = message;
+  $('#session-count').hidden = true;
   $('#result-modal').hidden = false;
 }
 
@@ -155,14 +171,26 @@ async function classifyFrame() {
     sceneChangeFrames = 0;
     stableLabel = '';
     stableFrames = 0;
+    unknownShown = false;
   }
   if (result.className === stableLabel) stableFrames++; else { stableLabel = result.className; stableFrames = 1; }
+  const recognized = Math.max(bottle, can);
   if (CONFIDENCE_THRESHOLD === null) {
     setMessage(`AI กำลังดูภาพ — ผลล่าสุด ${result.className} ${Math.round(result.probability * 100)}% (รอตั้งเกณฑ์ความมั่นใจก่อนสั่งเปิดฝา)`);
     return;
   }
-  if (result.probability >= CONFIDENCE_THRESHOLD && stableFrames >= 5 && !pendingWaste) {
-    await handleWasteClassification(result.className, result.probability);
+  if (recognized < CONFIDENCE_THRESHOLD && stableFrames >= 5) {
+    setMessage(`ไม่รู้จัก/อื่น ๆ (${Math.round(recognized * 100)}%) — ใช้เฉพาะขวดน้ำหรือกระป๋อง และวางให้อยู่กลางกรอบ`);
+    if (!unknownShown) {
+      unknownShown = true;
+      showUnknownPopup('ไม่รู้จัก / อื่น ๆ', 'AI ยังไม่มั่นใจว่าเป็นขวดน้ำหรือกระป๋อง กรุณาจัดวัตถุให้อยู่กลางกรอบแล้วลองใหม่ ระบบยังไม่เปิดฝาและไม่เพิ่มแต้ม');
+    }
+    return;
+  }
+  if (recognized >= CONFIDENCE_THRESHOLD) unknownShown = false;
+  if (recognized >= CONFIDENCE_THRESHOLD && stableFrames >= 5 && !pendingWaste) {
+    const wasteType = bottle >= can ? 'ขวดน้ำ' : 'กระป๋อง';
+    await handleWasteClassification(wasteType, recognized);
   }
 }
 
@@ -212,7 +240,19 @@ async function qrLoop() {
       return;
     }
     const id = rawValues.map(extractStudentId).find(Boolean);
-    if (id) { setStudent(id); return; }
+    if (id) { invalidQrShown = false; qrNoReadShown = false; setStudent(id); return; }
+    if (rawValues.length && !invalidQrShown) {
+      invalidQrShown = true;
+      setMessage('ไม่รู้จัก QR นี้ — QR นักเรียนต้องมีรหัส 8 หลัก');
+      showUnknownPopup('ไม่รู้จัก QR', 'กรุณาใช้ QR ที่มีรหัสนักเรียน 8 หลัก หรือลองกรอกรหัสในช่องด้านล่าง');
+    } else if (!rawValues.length) {
+      invalidQrShown = false;
+      if (!qrNoReadShown && qrStartedAt && Date.now() - qrStartedAt > 10000) {
+        qrNoReadShown = true;
+        setMessage('ยังอ่าน QR ไม่ได้ — ขยับ QR ให้อยู่ในกรอบและเพิ่มแสง หรือกรอกรหัสนักเรียนด้านล่าง');
+        showUnknownPopup('ยังอ่าน QR ไม่ได้', 'ขยับ QR ให้อยู่ในกรอบกล้องและเพิ่มแสง หากยังไม่ได้ให้กรอกรหัสนักเรียน 8 หลักด้านล่าง');
+      }
+    }
   } catch (error) { setMessage(`อ่าน QR ไม่สำเร็จ: ${error.message}`); }
   if (scannerActive && !studentId) cameraFrameId = requestAnimationFrame(qrLoop);
 }
@@ -223,6 +263,8 @@ async function startCamera() {
     $('#camera').srcObject = stream;
     await $('#camera').play();
     scannerActive = true;
+    qrStartedAt = Date.now();
+    qrNoReadShown = false;
     $('#camera-frame').classList.add('live');
     $('#start').disabled = true;
     $('#stop').disabled = false;
