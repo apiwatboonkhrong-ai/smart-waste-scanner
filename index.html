@@ -636,8 +636,9 @@ th { color:var(--muted); }
    SMART WASTE POINT - STUDENT FRONTEND
    ===================================================== */
 
+/* ใช้ Google Apps Script URL ล่าสุด V3.1 */
 const API_URL =
-'https://script.google.com/macros/s/AKfycbzDgZ4KDUayOj9njtNo1E_SwAHLmXXYOoCAZX4UcM5rAkg48WleiQlYNKjOgBJVsiye/exec';
+'https://script.google.com/macros/s/AKfycbwMXAhpIb1xFW2FW-tWrPq6OgVFFPGcmtCGCjTtTE_lb5Yu-p0VGZcOJlSFDVJxtoDV/exec';
 
 const MODEL_URL =
 'https://teachablemachine.withgoogle.com/models/pkRs7qabu/';
@@ -692,7 +693,6 @@ function esc(value) {
 
 /* =====================================================
    API COMMUNICATION
-   ต้องให้ Code.gs ส่ง requestId กลับมาด้วย
    ===================================================== */
 
 function api(action, data = {}, sessionToken = '') {
@@ -1198,7 +1198,6 @@ function classify(label) {
 
 /* =====================================================
    AI PREDICTION
-   ป้องกันการประมวลผลภาพซ้อนกัน
    ===================================================== */
 
 async function predictFrame() {
@@ -1601,7 +1600,6 @@ async function handleSerialLine(line) {
 
     setText('earned','+0');
 
-    // เปิดการตรวจจับต่อ หากกล้องยังเปิดอยู่
     if (webcam && !aiTimer) {
       aiTimer = setInterval(predictFrame,350);
     }
