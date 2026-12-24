@@ -9,6 +9,8 @@ let scannerActive = false;
 let cameraFrameId = 0;
 let predictionFrameId = 0;
 let qrDetector = null;
+let qrCanvas = null;
+let qrCanvasContext = null;
 let studentId = '';
 let serialPort = null;
 let serialReader = null;
@@ -112,14 +114,29 @@ async function qrLoop() {
     if (scannerActive && !studentId) cameraFrameId = requestAnimationFrame(qrLoop);
     return;
   }
-  if (!('BarcodeDetector' in window)) {
-    setMessage('เบราว์เซอร์นี้อ่าน QR อัตโนมัติไม่ได้ ใช้ช่องกรอกรหัสด้านล่างแทนได้');
-    return;
-  }
   try {
-    if (!qrDetector) qrDetector = new BarcodeDetector({ formats: ['qr_code'] });
-    const codes = await qrDetector.detect($('#camera'));
-    const id = codes.map((code) => extractStudentId(code.rawValue)).find(Boolean);
+    let rawValues = [];
+    if ('BarcodeDetector' in window) {
+      if (!qrDetector) qrDetector = new BarcodeDetector({ formats: ['qr_code'] });
+      const codes = await qrDetector.detect($('#camera'));
+      rawValues = codes.map((code) => code.rawValue);
+    } else if (window.jsQR) {
+      if (!qrCanvas) {
+        qrCanvas = document.createElement('canvas');
+        qrCanvasContext = qrCanvas.getContext('2d', { willReadFrequently: true });
+      }
+      const video = $('#camera');
+      qrCanvas.width = video.videoWidth;
+      qrCanvas.height = video.videoHeight;
+      qrCanvasContext.drawImage(video, 0, 0, qrCanvas.width, qrCanvas.height);
+      const image = qrCanvasContext.getImageData(0, 0, qrCanvas.width, qrCanvas.height);
+      const code = window.jsQR(image.data, image.width, image.height, { inversionAttempts: 'attemptBoth' });
+      if (code) rawValues = [code.data];
+    } else {
+      setMessage('โหลดตัวอ่าน QR ไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วโหลดหน้าเว็บใหม่');
+      return;
+    }
+    const id = rawValues.map(extractStudentId).find(Boolean);
     if (id) { setStudent(id); return; }
   } catch (error) { setMessage(`อ่าน QR ไม่สำเร็จ: ${error.message}`); }
   if (scannerActive && !studentId) cameraFrameId = requestAnimationFrame(qrLoop);
