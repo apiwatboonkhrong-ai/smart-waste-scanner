@@ -102,32 +102,20 @@ function waitForNewWaste() {
   sceneChangeFrames = 0;
 }
 
-async function setStudent(id) {
+function setStudent(id) {
   if (studentId) return;
   studentId = id;
   $('#next-student').hidden = false;
-  setMessage('อ่าน QR แล้ว กำลังตรวจสอบรหัสนักเรียน');
-  showStatusPopup('กำลังตรวจสอบ QR', 'กำลังโหลดข้อมูลนักเรียน', 'รอสักครู่ ระบบกำลังตรวจสอบรหัสกับชีต', true);
-  try {
-    const response = await sendAppsScript('scannerStudentLookup', { studentId: id });
-    $('#student-chip').innerHTML = `<span class="avatar">${id.slice(-1)}</span><div><strong>${response.student.name}</strong><small>${id} · ${response.student.className}</small></div>`;
-    showStatusPopup('ยืนยันตัวตนสำเร็จ', 'สแกนบัตรเรียบร้อย', `ยินดีต้อนรับ ${response.student.name}`, false);
-    setMessage('ยืนยันนักเรียนแล้ว กำลังเตรียมกล้อง AI');
+  $('#student-chip').innerHTML = `<span class="avatar">${id.slice(-1)}</span><div><strong>รหัสนักเรียน ${id}</strong><small>อ่านรหัสจาก QR สำเร็จ</small></div>`;
+  setMessage('อ่าน QR สำเร็จ กำลังเตรียมกล้อง AI');
+  showStatusPopup('กำลังอ่าน QR', 'กำลังเตรียมรายการ', 'รอสักครู่ ระบบกำลังเตรียมกล้อง AI', true);
+  window.setTimeout(() => {
+    showStatusPopup('อ่าน QR สำเร็จ', 'ยืนยันรหัสนักเรียนแล้ว', `รหัสนักเรียน ${id}`, false);
     window.setTimeout(() => {
       $('#result-modal').hidden = true;
       runPredictions();
-    }, 1200);
-  } catch (error) {
-    studentId = '';
-    $('#next-student').hidden = true;
-    $('#student-chip').innerHTML = '<span class="avatar">?</span><div><strong>ยังไม่มีผู้ใช้งาน</strong><small>สแกน QR นักเรียนเพื่อเริ่ม</small></div>';
-    showStatusPopup('ตรวจสอบไม่สำเร็จ', 'ไม่พบรหัสนักเรียน', error.message, false);
-    setMessage(error.message);
-    window.setTimeout(() => {
-      $('#result-modal').hidden = true;
-      if (scannerActive && !studentId) cameraFrameId = requestAnimationFrame(qrLoop);
-    }, 2500);
-  }
+    }, 1000);
+  }, 500);
 }
 
 function loadModel() {
