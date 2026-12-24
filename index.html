@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#123c34">
-  <title>จุดสแกนถังขยะแลกแต้ม</title>
+  <title>จุดสแกน · ถังขยะแลกแต้มอัจฉริยะ</title>
   <link rel="stylesheet" href="scanner.css">
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.3/dist/teachablemachine-image.min.js"></script>
 </head>
 <body>
-  <header class="topbar"><a class="brand" href="#"><span class="brand-mark">♻</span>จุดสแกนขยะ</a><a id="portal-link" class="portal-link" href="#">กลับพื้นที่นักเรียน ↗</a></header>
+  <header class="topbar"><a class="brand" href="#"><span class="brand-mark">♻</span>ถังขยะแลกแต้มอัจฉริยะ</a><a id="portal-link" class="portal-link" href="#">พื้นที่นักเรียน ↗</a></header>
   <main>
     <div class="heading"><div><p class="eyebrow">SMART RECYCLING STATION</p><h1>สแกนขยะ <span>สะสมแต้ม</span></h1></div><span id="board-status" class="status"><i></i> micro:bit ยังไม่เชื่อมต่อ</span></div>
     <div class="layout">
@@ -27,11 +27,11 @@
           <div class="prediction"><span class="waste-icon can">▤</span><div><strong>กระป๋อง</strong><div class="meter"><i id="can-meter"></i></div></div><b id="can-score">—</b></div>
           <div class="points"><span>ขวดน้ำ</span><b>+2 แต้ม</b><span>กระป๋อง</span><b>+1 แต้ม</b></div>
         </section>
-        <section class="card"><div class="card-title"><div><p class="eyebrow">MICRO:BIT</p><h2>เปิดฝาและตรวจพบ</h2></div><span class="step">ขั้นที่ 3</span></div><p class="help">หลัง AI จำแนกได้ เว็บจะสั่งเซอร์โวช่อง 12 เปิดฝา รอปุ่ม A และไฟเขียว ก่อนบันทึกคะแนน</p><button id="connect-board" class="button outline">เชื่อมต่อ micro:bit</button></section>
+        <section class="card"><div class="card-title"><div><p class="eyebrow">MICRO:BIT</p><h2>เปิดฝาและนับขยะ</h2></div><span class="step">ขั้นที่ 3</span></div><p class="help">AI จำแนกประเภท แล้วสั่งเซอร์โวช่อง 12 เปิดฝา เซ็นเซอร์อินฟราเรดนับจำนวน ก่อนบันทึกแต้ม</p><button id="connect-board" class="button outline">เชื่อมต่อ micro:bit</button></section>
       </aside>
     </div>
   </main>
-  <div id="result-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="result-title"><div class="modal-card"><span class="success">✓</span><p class="eyebrow">AI ตรวจพบแล้ว</p><h2 id="result-title">กำลังเปิดฝาถังขยะ</h2><p id="result-copy"></p><button id="close-modal" class="button primary">รับทราบ</button></div></div>
+  <div id="result-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="result-title"><div class="modal-card"><span id="result-icon" class="success">✓</span><p id="result-eyebrow" class="eyebrow">SMART STATION</p><h2 id="result-title">กำลังเปิดฝาถังขยะ</h2><p id="result-copy"></p><div id="session-count" class="session-count" hidden></div><button id="close-modal" class="button primary">รับทราบ</button></div></div>
   <script>const CONFIG = { appsScriptUrl: 'https://script.google.com/macros/s/AKfycbwllfoutuCTr3tCCwkBuKlAyIuLRJxdFs-Z2XGH8NFihFVOqRvF8zNppxI53Qt7WF4e/exec', modelUrl: 'https://teachablemachine.withgoogle.com/models/elKc0P318/', portalUrl: 'https://script.google.com/macros/s/AKfycbwllfoutuCTr3tCCwkBuKlAyIuLRJxdFs-Z2XGH8NFihFVOqRvF8zNppxI53Qt7WF4e/exec' };</script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
   <script src="scanner.js"></script>

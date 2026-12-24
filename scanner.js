@@ -24,6 +24,11 @@ let awaitingClear = false;
 let clearFrames = 0;
 let awaitingClose = false;
 let readyPopupTimer = 0;
+let signatureCanvas = null;
+let signatureContext = null;
+let referenceSignature = null;
+let waitingForNewWaste = false;
+let sceneChangeFrames = 0;
 
 const setMessage = (message) => { $('#message').textContent = message; };
 const setBoardStatus = (connected) => {
@@ -35,10 +40,27 @@ const getWastePoints = (label) => label === 'ขวดน้ำ' ? 2 : label ===
 
 function showReadyPopup(title, message) {
   window.clearTimeout(readyPopupTimer);
+  $('#result-eyebrow').textContent = 'พร้อมสำหรับรายการใหม่';
+  $('#result-icon').textContent = '✓';
+  $('#result-icon').classList.remove('loading');
+  $('#close-modal').hidden = true;
   $('#result-title').textContent = title;
   $('#result-copy').textContent = message;
   $('#result-modal').hidden = false;
-  readyPopupTimer = window.setTimeout(() => { $('#result-modal').hidden = true; }, 2500);
+  readyPopupTimer = window.setTimeout(() => { $('#result-modal').hidden = true; }, 3000);
+}
+
+function showStatusPopup(eyebrow, title, message, loading = false) {
+  window.clearTimeout(readyPopupTimer);
+  $('#result-eyebrow').textContent = eyebrow;
+  $('#result-icon').textContent = loading ? '' : '✓';
+  $('#result-icon').classList.toggle('loading', loading);
+  $('#close-modal').hidden = loading || Boolean(pendingWaste);
+  $('#result-title').textContent = title;
+  $('#result-copy').textContent = message;
+  $('#session-count').hidden = !pendingWaste;
+  $('#session-count').textContent = pendingWaste ? `ตรวจพบ ${pendingWaste.quantity || 0} ชิ้น` : '';
+  $('#result-modal').hidden = false;
 }
 
 function extractStudentId(rawValue) {
@@ -48,12 +70,64 @@ function extractStudentId(rawValue) {
   return match ? match[0] : '';
 }
 
-function setStudent(id) {
+function captureSceneSignature() {
+  const video = $('#camera');
+  if (!video.videoWidth) return null;
+  if (!signatureCanvas) {
+    signatureCanvas = document.createElement('canvas');
+    signatureCanvas.width = 16;
+    signatureCanvas.height = 12;
+    signatureContext = signatureCanvas.getContext('2d', { willReadFrequently: true });
+  }
+  signatureContext.drawImage(video, 0, 0, 16, 12);
+  const pixels = signatureContext.getImageData(0, 0, 16, 12).data;
+  const signature = new Uint8Array(16 * 12);
+  for (let i = 0; i < signature.length; i++) {
+    const offset = i * 4;
+    signature[i] = Math.round(pixels[offset] * 0.299 + pixels[offset + 1] * 0.587 + pixels[offset + 2] * 0.114);
+  }
+  return signature;
+}
+
+function sceneDifference(first, second) {
+  if (!first || !second) return 255;
+  let sum = 0;
+  for (let i = 0; i < first.length; i++) sum += Math.abs(first[i] - second[i]);
+  return sum / first.length;
+}
+
+function waitForNewWaste() {
+  referenceSignature = captureSceneSignature();
+  waitingForNewWaste = Boolean(referenceSignature);
+  sceneChangeFrames = 0;
+}
+
+async function setStudent(id) {
+  if (studentId) return;
   studentId = id;
   $('#next-student').hidden = false;
-  $('#student-chip').innerHTML = `<span class="avatar">${id.slice(-1)}</span><div><strong>รหัสนักเรียน ${id}</strong><small>ตรวจสอบกับชีตเมื่อบันทึกรายการ</small></div>`;
-  setMessage('อ่าน QR แล้ว กำลังโหลดโมเดล AI');
-  runPredictions();
+  setMessage('อ่าน QR แล้ว กำลังตรวจสอบรหัสนักเรียน');
+  showStatusPopup('กำลังตรวจสอบ QR', 'กำลังโหลดข้อมูลนักเรียน', 'รอสักครู่ ระบบกำลังตรวจสอบรหัสกับชีต', true);
+  try {
+    const response = await sendAppsScript('scannerStudentLookup', { studentId: id });
+    $('#student-chip').innerHTML = `<span class="avatar">${id.slice(-1)}</span><div><strong>${response.student.name}</strong><small>${id} · ${response.student.className}</small></div>`;
+    showStatusPopup('ยืนยันตัวตนสำเร็จ', 'สแกนบัตรเรียบร้อย', `ยินดีต้อนรับ ${response.student.name}`, false);
+    setMessage('ยืนยันนักเรียนแล้ว กำลังเตรียมกล้อง AI');
+    window.setTimeout(() => {
+      $('#result-modal').hidden = true;
+      runPredictions();
+    }, 1200);
+  } catch (error) {
+    studentId = '';
+    $('#next-student').hidden = true;
+    $('#student-chip').innerHTML = '<span class="avatar">?</span><div><strong>ยังไม่มีผู้ใช้งาน</strong><small>สแกน QR นักเรียนเพื่อเริ่ม</small></div>';
+    showStatusPopup('ตรวจสอบไม่สำเร็จ', 'ไม่พบรหัสนักเรียน', error.message, false);
+    setMessage(error.message);
+    window.setTimeout(() => {
+      $('#result-modal').hidden = true;
+      if (scannerActive && !studentId) cameraFrameId = requestAnimationFrame(qrLoop);
+    }, 2500);
+  }
 }
 
 function loadModel() {
@@ -70,6 +144,10 @@ function loadModel() {
 
 async function classifyFrame() {
   if (!scannerActive || !model || !camera.videoWidth || requestBusy) return;
+  if (!serialWriter) {
+    setMessage('เชื่อมต่อ micro:bit ก่อนเริ่มสแกนขยะ');
+    return;
+  }
   const predictions = await model.predict($('#camera'), true);
   const result = predictions.reduce((best, current) => current.probability > best.probability ? current : best, predictions[0]);
   const bottle = predictions.find((item) => item.className === 'ขวดน้ำ')?.probability || 0;
@@ -78,19 +156,17 @@ async function classifyFrame() {
   $('#can-meter').style.width = `${Math.round(can * 100)}%`;
   $('#bottle-score').textContent = `${Math.round(bottle * 100)}%`;
   $('#can-score').textContent = `${Math.round(can * 100)}%`;
-  if (awaitingClear) {
-    if (result.probability < 0.60) clearFrames++; else clearFrames = 0;
-    if (clearFrames >= 5 && !awaitingClose) {
-      awaitingClear = false;
-      clearFrames = 0;
-      stableLabel = '';
-      stableFrames = 0;
-      setMessage('พร้อมสแกนขยะชิ้นถัดไป');
-      showReadyPopup('พร้อมสแกนครั้งถัดไป', 'นำขยะชิ้นถัดไปมาวางหน้ากล้องได้เลย');
-    } else {
-      setMessage(awaitingClose ? 'รายการรับรู้แล้ว รอ micro:bit ปิดฝาถังขยะ' : 'บันทึกรายการแล้ว นำขยะออกจากกรอบเพื่อเริ่มรายการถัดไป');
+  if (waitingForNewWaste) {
+    const difference = sceneDifference(referenceSignature, captureSceneSignature());
+    if (difference > 16) sceneChangeFrames++; else sceneChangeFrames = 0;
+    if (sceneChangeFrames < 3) {
+      setMessage('พร้อมสแกนขยะชิ้นถัดไป วางขยะกลางกรอบกล้อง');
+      return;
     }
-    return;
+    waitingForNewWaste = false;
+    sceneChangeFrames = 0;
+    stableLabel = '';
+    stableFrames = 0;
   }
   if (result.className === stableLabel) stableFrames++; else { stableLabel = result.className; stableFrames = 1; }
   if (CONFIDENCE_THRESHOLD === null) {
@@ -113,7 +189,8 @@ async function runPredictions() {
   try {
     await loadModel();
     if (scannerActive && studentId) {
-      setMessage('AI พร้อมแล้ว วางขยะทีละชิ้นกลางกรอบกล้อง');
+      waitForNewWaste();
+      setMessage('AI พร้อมแล้ว นำบัตรออกจากภาพแล้ววางขยะกลางกรอบ');
       predictionLoop();
     }
   } catch (error) { setMessage(error.message); }
@@ -184,6 +261,9 @@ function stopCamera() {
   awaitingClear = false;
   awaitingClose = false;
   clearFrames = 0;
+  waitingForNewWaste = false;
+  referenceSignature = null;
+  sceneChangeFrames = 0;
   $('#next-student').hidden = true;
   stableLabel = '';
   stableFrames = 0;
@@ -220,21 +300,23 @@ function sendAppsScript(action, data = {}) {
 
 async function handleWasteClassification(wasteType, confidence) {
   if (!studentId || pendingWaste) return;
-  pendingWaste = { wasteType, confidence, requestId: crypto.randomUUID() };
+  pendingWaste = { wasteType, confidence, requestId: crypto.randomUUID(), quantity: 0 };
   requestBusy = true;
-  $('#result-title').textContent = `พบ${wasteType}`;
-  $('#result-copy').textContent = 'กำลังเปิดฝาถังขยะ รอปุ่ม A บน micro:bit เพื่อยืนยันการตรวจพบ';
-  $('#result-modal').hidden = false;
+  awaitingClose = true;
+  showStatusPopup('AI จำแนกสำเร็จ', `พบ${wasteType}`, 'กำลังเปิดฝาถัง รอเซ็นเซอร์นับจำนวนขยะ', true);
   if (!serialWriter) {
     setMessage('ผล AI พร้อมแล้ว แต่ยังไม่ได้เชื่อมต่อ micro:bit');
     requestBusy = false;
+    awaitingClose = false;
+    pendingWaste = null;
+    $('#result-modal').hidden = true;
     return;
   }
   try {
     await serialWriter.write(new TextEncoder().encode(`OPEN:${wasteType === 'ขวดน้ำ' ? 'BOTTLE' : 'CAN'}\n`));
-    setMessage(`ส่งคำสั่งเปิดฝาสำหรับ ${wasteType} แล้ว รอปุ่ม A`);
+    setMessage(`ส่งคำสั่งเปิดฝาสำหรับ ${wasteType} แล้ว รอเซ็นเซอร์นับขยะ`);
   } catch (error) {
-    pendingWaste = null; requestBusy = false;
+    pendingWaste = null; requestBusy = false; awaitingClose = false;
     setMessage(`ส่งคำสั่งไปยังบอร์ดไม่สำเร็จ: ${error.message}`);
   }
 }
@@ -255,7 +337,7 @@ async function connectBoard() {
 async function sendOpenCommand_() {
   if (!serialWriter || !pendingWaste) return;
   await serialWriter.write(new TextEncoder().encode(`OPEN:${pendingWaste.wasteType === 'ขวดน้ำ' ? 'BOTTLE' : 'CAN'}\n`));
-  setMessage(`ส่งคำสั่งเปิดฝาสำหรับ ${pendingWaste.wasteType} แล้ว รอปุ่ม A`);
+  setMessage(`ส่งคำสั่งเปิดฝาสำหรับ ${pendingWaste.wasteType} แล้ว รอเซ็นเซอร์นับขยะ`);
 }
 
 async function readBoardMessages() {
@@ -269,34 +351,37 @@ async function readBoardMessages() {
       serialBuffer += decoder.decode(value, { stream: true });
       const lines = serialBuffer.split(/\r?\n/); serialBuffer = lines.pop() || '';
       for (const line of lines) {
-        if (line.trim() === 'DETECTED') {
-          awaitingClose = true;
-          await confirmWasteDetected();
-        } else if (line.trim() === 'CLOSED') {
-          awaitingClose = false;
-          if (awaitingClear) {
-            setMessage('ฝาปิดแล้ว นำขยะออกจากกรอบเพื่อเริ่มรายการถัดไป');
-            $('#result-title').textContent = 'ฝาถังปิดแล้ว';
-            $('#result-copy').textContent = 'นำขยะออกจากกรอบกล้อง แล้วระบบจะแจ้งเมื่อพร้อมสแกนครั้งถัดไป';
-            $('#result-modal').hidden = false;
+        const message = line.trim();
+        if (message.startsWith('COUNT:') && pendingWaste) {
+          const count = Number(message.slice(6));
+          if (Number.isInteger(count) && count >= 0) {
+            pendingWaste.quantity = count;
+            $('#session-count').hidden = false;
+            $('#session-count').textContent = `ตรวจพบ ${count} ชิ้น`;
+            setMessage(`เซ็นเซอร์นับได้ ${count} ชิ้น กำลังรอขยะชิ้นถัดไป`);
           }
-        } else if (line.trim() === 'BUSY') {
+        } else if (message.startsWith('CLOSED')) {
+          const countText = message.split(':')[1];
+          const count = countText === undefined ? (pendingWaste?.quantity || 0) : Number(countText);
+          awaitingClose = false;
+          await confirmWasteDetected(count);
+        } else if (message === 'BUSY') {
           awaitingClose = true;
           pendingWaste = null;
           requestBusy = false;
           awaitingClear = true;
           clearFrames = 0;
+          waitForNewWaste();
           setMessage('ถังยังทำงานรอบก่อนอยู่ รอให้ฝาปิดก่อน');
-        } else if (line.trim() === 'TIMEOUT') {
+        } else if (message === 'TIMEOUT') {
           awaitingClose = false;
           pendingWaste = null;
           requestBusy = false;
           awaitingClear = true;
           clearFrames = 0;
-          $('#result-title').textContent = 'หมดเวลารอตรวจพบขยะ';
-          $('#result-copy').textContent = 'ยังไม่มีการบันทึกแต้ม นำขยะออกจากกรอบแล้วเตรียมสแกนรายการถัดไป';
-          $('#result-modal').hidden = false;
-          setMessage('หมดเวลารอตรวจพบขยะ ยังไม่ได้เพิ่มแต้ม');
+          waitForNewWaste();
+          showStatusPopup('หมดเวลารอตรวจจับ', 'ยังไม่มีขยะผ่านเซ็นเซอร์', 'นำขยะออกจากกรอบกล้อง แล้วเตรียมสแกนรายการถัดไป', false);
+          setMessage('หมดเวลารอตรวจจับ ยังไม่ได้เพิ่มแต้ม');
         }
       }
     }
@@ -304,22 +389,29 @@ async function readBoardMessages() {
   finally { try { serialReader?.releaseLock(); } catch (_) {} serialReader = null; }
 }
 
-async function confirmWasteDetected() {
+async function confirmWasteDetected(quantity) {
   if (!pendingWaste || !studentId) return;
   const record = pendingWaste;
   try {
-    const saved = await sendAppsScript('recordWaste', { studentId, wasteType: record.wasteType, requestId: record.requestId });
-    $('#result-title').textContent = 'สำเร็จ!';
-    $('#result-copy').textContent = `ตรวจพบขยะแล้ว เพิ่ม ${saved.pointsEarned} แต้ม`;
-    setMessage(`บันทึกสำเร็จ เพิ่ม ${saved.pointsEarned} แต้ม กล้องยังเปิดเพื่อสแกนรายการถัดไป`);
+    if (quantity < 1) {
+      showStatusPopup('จบรอบการทำงาน', 'ไม่พบขยะผ่านเซ็นเซอร์', 'ไม่มีการบันทึกแต้ม รอบถัดไปเริ่มได้ทันที', false);
+      setMessage('รอบนี้ไม่มีขยะผ่านเซ็นเซอร์ จึงไม่ได้เพิ่มแต้ม');
+    } else {
+      const saved = await sendAppsScript('recordWaste', { studentId, wasteType: record.wasteType, quantity, requestId: record.requestId });
+      showStatusPopup('บันทึกสำเร็จ', `พบ${record.wasteType} ${quantity} ชิ้น`, `เพิ่ม ${saved.pointsEarned} แต้ม`, false);
+      setMessage(`บันทึกสำเร็จ ${quantity} ชิ้น เพิ่ม ${saved.pointsEarned} แต้ม`);
+    }
   } catch (error) {
-    $('#result-title').textContent = 'ยังบันทึกไม่สำเร็จ';
-    $('#result-copy').textContent = error.message;
+    showStatusPopup('บันทึกไม่สำเร็จ', 'เกิดข้อผิดพลาด', error.message, false);
     setMessage(error.message);
   } finally {
     awaitingClear = true;
     clearFrames = 0;
     pendingWaste = null; requestBusy = false; stableLabel = ''; stableFrames = 0;
+    waitForNewWaste();
+    window.setTimeout(() => {
+      showReadyPopup('พร้อมสแกนขยะใหม่', 'วางขยะชิ้นถัดไปหน้ากล้องได้เลย');
+    }, 3000);
   }
 }
 
