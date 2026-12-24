@@ -286,7 +286,7 @@ function sendAppsScript(action, data = {}) {
     const timer = window.setTimeout(() => finish(new Error('Apps Script ไม่ตอบกลับภายในเวลาที่กำหนด')), 25000);
     const receive = (event) => {
       if (!/^https:\/\/(script\.google\.com|[a-z0-9-]+\.googleusercontent\.com)$/.test(event.origin)) return;
-      if (event.source !== frame.contentWindow || event.data?.channel !== 'SMART_WASTE_POINT_API' || event.data.requestId !== requestId) return;
+      if (event.data?.channel !== 'SMART_WASTE_POINT_API' || event.data.requestId !== requestId) return;
       finish(null, event.data.result);
     };
     function finish(error, result) {
