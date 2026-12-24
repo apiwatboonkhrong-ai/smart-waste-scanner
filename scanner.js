@@ -86,9 +86,9 @@ async function classifyFrame() {
       stableLabel = '';
       stableFrames = 0;
       setMessage('พร้อมสแกนขยะชิ้นถัดไป');
+      showReadyPopup('พร้อมสแกนครั้งถัดไป', 'นำขยะชิ้นถัดไปมาวางหน้ากล้องได้เลย');
     } else {
       setMessage(awaitingClose ? 'รายการรับรู้แล้ว รอ micro:bit ปิดฝาถังขยะ' : 'บันทึกรายการแล้ว นำขยะออกจากกรอบเพื่อเริ่มรายการถัดไป');
-      if (!awaitingClose) showReadyPopup('พร้อมสแกนครั้งถัดไป', 'นำขยะชิ้นถัดไปมาวางหน้ากล้องได้เลย');
     }
     return;
   }
