@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="th">
 <head>
@@ -10,32 +11,156 @@
   <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.3/dist/teachablemachine-image.min.js"></script>
 </head>
 <body>
-  <header class="topbar"><a class="brand" href="#"><span class="brand-mark">♻</span>ถังขยะแลกแต้มอัจฉริยะ</a><div class="top-actions"><button class="refresh-button" type="button" onclick="window.location.reload()">↻ รีเฟรช</button><a id="portal-link" class="portal-link" href="#">พื้นที่นักเรียน ↗</a></div></header>
+  <header class="topbar">
+    <a class="brand" href="#">
+      <span class="brand-mark">♻</span>ถังขยะแลกแต้มอัจฉริยะ
+    </a>
+    <div class="top-actions">
+      <button class="refresh-button" type="button" onclick="window.location.reload()">↻ รีเฟรช</button>
+      <a id="portal-link" class="portal-link" href="#">พื้นที่นักเรียน ↗</a>
+    </div>
+  </header>
+
   <main>
-    <div class="heading"><div><p class="eyebrow">SMART RECYCLING STATION</p><h1>สแกนขยะ <span>สะสมแต้ม</span></h1></div><span id="board-status" class="status"><i></i> micro:bit ยังไม่เชื่อมต่อ</span></div>
+    <div class="heading">
+      <div>
+        <p class="eyebrow">SMART RECYCLING STATION</p>
+        <h1>สแกนขยะ <span>สะสมแต้ม</span></h1>
+      </div>
+      <span id="board-status" class="status">
+        <i></i> micro:bit ยังไม่เชื่อมต่อ
+      </span>
+    </div>
+
     <div class="layout">
-      <section class="card camera-card"><div class="card-title"><div><p class="eyebrow">กล้องประจำจุด</p><h2>สแกน QR แล้ววางขยะ</h2></div><span class="step">ขั้นที่ 1</span></div>
-        <div id="camera-frame" class="camera-frame"><video id="camera" muted autoplay playsinline></video><div id="camera-placeholder" class="placeholder"><span>◉</span><strong>กดเริ่มเพื่อเปิดกล้อง</strong><small>กล้องจะค้างไว้ระหว่างใช้งาน จนกดสิ้นสุด</small></div><div class="corners"><i></i><i></i><i></i><i></i></div></div>
-        <div class="actions"><button id="start" class="button primary">เริ่มสแกน</button><button id="stop" class="button quiet" disabled>สิ้นสุดการทำงาน</button><button id="next-student" class="button outline" type="button" hidden>สแกนนักเรียนคนถัดไป</button></div>
+      <section class="card camera-card">
+        <div class="card-title">
+          <div>
+            <p class="eyebrow">กล้องประจำจุด</p>
+            <h2>สแกน QR แล้ววางขยะ</h2>
+          </div>
+          <span class="step">ขั้นที่ 1</span>
+        </div>
+
+        <div id="camera-frame" class="camera-frame">
+          <video id="camera" muted autoplay playsinline></video>
+          <div id="camera-placeholder" class="placeholder">
+            <span>◉</span>
+            <strong>กดเริ่มเพื่อเปิดกล้อง</strong>
+            <small>กล้องจะค้างไว้ระหว่างใช้งาน จนกดสิ้นสุด</small>
+          </div>
+          <div class="corners"><i></i><i></i><i></i><i></i></div>
+        </div>
+
+        <div class="actions">
+          <button id="start" class="button primary">เริ่มสแกน</button>
+          <button id="stop" class="button quiet" disabled>สิ้นสุดการทำงาน</button>
+          <button id="next-student" class="button outline" type="button" hidden>สแกนนักเรียนคนถัดไป</button>
+        </div>
+
         <p id="message" class="help" role="status">รอสแกน QR นักเรียน</p>
-        <form id="manual-qr" class="manual"><label>ถ้ากล้องอ่าน QR ไม่ได้ กรอกรหัสนักเรียน<input name="studentId" inputmode="numeric" maxlength="8" placeholder="รหัสนักเรียน 8 หลัก"></label><button class="button outline" type="submit">เริ่มรายการ</button></form>
+
+        <form id="manual-qr" class="manual">
+          <label>
+            ถ้ากล้องอ่าน QR ไม่ได้ กรอกรหัสนักเรียน
+            <input name="studentId" inputmode="numeric" maxlength="8" placeholder="รหัสนักเรียน 8 หลัก">
+          </label>
+          <button class="button outline" type="submit">เริ่มรายการ</button>
+        </form>
       </section>
+
       <aside class="side">
-        <section class="card"><div class="card-title"><div><p class="eyebrow">STUDENT</p><h2>ผู้ใช้งาน</h2></div><span class="step">ขั้นที่ 2</span></div><div id="student-chip" class="student-chip"><span class="avatar">?</span><div><strong>ยังไม่มีผู้ใช้งาน</strong><small>สแกน QR นักเรียนเพื่อเริ่ม</small></div></div>
-          <div class="separator"></div><div class="card-title"><div><p class="eyebrow">TEACHABLE MACHINE</p><h2>ผลจำแนกขยะ</h2></div><span class="ai-badge">AI</span></div>
-          <div class="prediction"><span class="waste-icon bottle">♧</span><div><strong>ขวดน้ำ</strong><div class="meter"><i id="bottle-meter"></i></div></div><b id="bottle-score">—</b></div>
-          <div class="prediction"><span class="waste-icon can">▤</span><div><strong>กระป๋อง</strong><div class="meter"><i id="can-meter"></i></div></div><b id="can-score">—</b></div>
-          <div class="points"><span>ขวดน้ำ</span><b>+2 แต้ม</b><span>กระป๋อง</span><b>+1 แต้ม</b></div>
+        <section class="card">
+          <div class="card-title">
+            <div>
+              <p class="eyebrow">STUDENT</p>
+              <h2>ผู้ใช้งาน</h2>
+            </div>
+            <span class="step">ขั้นที่ 2</span>
+          </div>
+
+          <div id="student-chip" class="student-chip">
+            <span class="avatar">?</span>
+            <div>
+              <strong>ยังไม่มีผู้ใช้งาน</strong>
+              <small>สแกน QR นักเรียนเพื่อเริ่ม</small>
+            </div>
+          </div>
+
+          <div class="separator"></div>
+
+          <div class="card-title">
+            <div>
+              <p class="eyebrow">TEACHABLE MACHINE</p>
+              <h2>ผลจำแนกขยะ</h2>
+            </div>
+            <span class="ai-badge">AI</span>
+          </div>
+
+          <div class="prediction">
+            <span class="waste-icon bottle">♧</span>
+            <div>
+              <strong>ขวดน้ำ</strong>
+              <div class="meter"><i id="bottle-meter"></i></div>
+            </div>
+            <b id="bottle-score">—</b>
+          </div>
+
+          <div class="prediction">
+            <span class="waste-icon can">▤</span>
+            <div>
+              <strong>กระป๋อง</strong>
+              <div class="meter"><i id="can-meter"></i></div>
+            </div>
+            <b id="can-score">—</b>
+          </div>
+
+          <div class="points">
+            <span>ขวดน้ำ</span><b>+2 แต้ม</b>
+            <span>กระป๋อง</span><b>+1 แต้ม</b>
+          </div>
         </section>
-        <section class="card"><div class="card-title"><div><p class="eyebrow">MICRO:BIT</p><h2>เปิดฝาและนับขยะ</h2></div><span class="step">ขั้นที่ 3</span></div><p class="help">AI จำแนกประเภท แล้วสั่งเซอร์โวช่อง 12 เปิดฝา เซ็นเซอร์อินฟราเรดนับจำนวน ก่อนบันทึกแต้ม</p><button id="connect-board" class="button outline">เชื่อมต่อ micro:bit</button></section>
+
+        <section class="card">
+          <div class="card-title">
+            <div>
+              <p class="eyebrow">MICRO:BIT</p>
+              <h2>เปิดฝาและนับขยะ</h2>
+            </div>
+            <span class="step">ขั้นที่ 3</span>
+          </div>
+          <p class="help">
+            AI จำแนกประเภท แล้วสั่งเซอร์โวช่อง 12 เปิดฝา
+            เซ็นเซอร์อินฟราเรดนับจำนวน ก่อนบันทึกแต้ม
+          </p>
+          <button id="connect-board" class="button outline">เชื่อมต่อ micro:bit</button>
+        </section>
       </aside>
     </div>
   </main>
-  <div id="result-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="result-title"><div class="modal-card"><span id="result-icon" class="success">✓</span><p id="result-eyebrow" class="eyebrow">SMART STATION</p><h2 id="result-title">กำลังเปิดฝาถังขยะ</h2><p id="result-copy"></p><div id="session-count" class="session-count" hidden></div><button id="close-modal" class="button primary">รับทราบ</button></div></div>
-  <script>const CONFIG = { appsScriptUrl: 'https://script.google.com/macros/s/AKfycbwllfoutuCTr3tCCwkBuKlAyIuLRJxdFs-Z2XGH8NFihFVOqRvF8zNppxI53Qt7WF4e/exec', modelUrl: 'https://teachablemachine.withgoogle.com/models/elKc0P318/', portalUrl: 'https://script.google.com/macros/s/AKfycbwllfoutuCTr3tCCwkBuKlAyIuLRJxdFs-Z2XGH8NFihFVOqRvF8zNppxI53Qt7WF4e/exec' };</script>
+
+  <div id="result-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="result-title">
+    <div class="modal-card">
+      <span id="result-icon" class="success">✓</span>
+      <p id="result-eyebrow" class="eyebrow">SMART STATION</p>
+      <h2 id="result-title">กำลังเปิดฝาถังขยะ</h2>
+      <p id="result-copy"></p>
+      <div id="session-count" class="session-count" hidden></div>
+      <button id="close-modal" class="button primary">รับทราบ</button>
+    </div>
+  </div>
+
+  <script>
+    const CONFIG = {
+      appsScriptUrl: 'https://script.google.com/macros/s/AKfycbwllfoutuCTr3tCCwkBuKlAyIuLRJxdFs-Z2XGH8NFihFVOqRvF8zNppxI53Qt7WF4e/exec',
+
+      modelUrl: 'https://teachablemachine.withgoogle.com/models/elKc0P318/',
+
+      portalUrl: 'https://script.google.com/macros/s/AKfycbwllfoutuCTr3tCCwkBuKlAyIuLRJxdFs-Z2XGH8NFihFVOqRvF8zNppxI53Qt7WF4e/exec'
+    };
+  </script>
+
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
   <script src="scanner.js"></script>
 </body>
 </html>
-
-
